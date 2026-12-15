@@ -1,0 +1,25 @@
+name: New example line
+description: Suggest a gambit or trap to add to examples/
+title: "Example: "
+labels: [example]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Opening or trap name
+      placeholder: Blackburne Shilling Gambit
+    validations:
+      required: true
+  - type: textarea
+    id: line
+    attributes:
+      label: The line in SAN
+      description: Full move list. It will be run through the checker, so it has to be legal.
+      placeholder: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 ...
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this one
+      description: What makes it a good edit? Where is the sacrifice, where does the opponent go wrong?
