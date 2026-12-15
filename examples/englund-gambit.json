@@ -1,0 +1,104 @@
+{
+  "title": "ENGLUND GAMBIT",
+  "hook": "MATE IN 8 MOVES",
+  "format": "4:5",
+  "trapCard": {
+    "title": "THE ENGLUND TRAP",
+    "subtitle": "ENGLUND GAMBIT",
+    "atMove": 13
+  },
+  "moves": [
+    {
+      "san": "d4",
+      "badge": "book"
+    },
+    {
+      "san": "e5",
+      "badge": "book",
+      "label": "Englund Gambit"
+    },
+    {
+      "san": "dxe5",
+      "badge": "excellent"
+    },
+    {
+      "san": "Nc6",
+      "badge": "book"
+    },
+    {
+      "san": "Nf3",
+      "badge": "book"
+    },
+    {
+      "san": "Qe7",
+      "badge": "excellent",
+      "highlight": [
+        "e5"
+      ]
+    },
+    {
+      "san": "Bf4",
+      "badge": "book"
+    },
+    {
+      "san": "Qb4+",
+      "badge": "excellent",
+      "key": true,
+      "arrow": {
+        "from": "e7",
+        "to": "b4",
+        "color": "#FF9F2E"
+      }
+    },
+    {
+      "san": "Bd2",
+      "badge": "best"
+    },
+    {
+      "san": "Qxb2",
+      "badge": "excellent",
+      "highlight": [
+        "a1",
+        "c3"
+      ]
+    },
+    {
+      "san": "Bc3",
+      "badge": "best"
+    },
+    {
+      "san": "Bb4",
+      "badge": "excellent",
+      "arrow": {
+        "from": "f8",
+        "to": "b4",
+        "color": "#FF3B30",
+        "dashed": true
+      }
+    },
+    {
+      "san": "Qd2?",
+      "label": "Mistake"
+    },
+    {
+      "san": "Bxc3!!",
+      "arrow": {
+        "from": "b4",
+        "to": "c3",
+        "color": "#12D6C3"
+      }
+    },
+    {
+      "san": "Qxc3",
+      "badge": "!"
+    },
+    {
+      "san": "Qc1#",
+      "arrow": {
+        "from": "b2",
+        "to": "c1",
+        "color": "#37D67A"
+      }
+    }
+  ]
+}
