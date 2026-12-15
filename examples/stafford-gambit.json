@@ -1,0 +1,96 @@
+{
+  "title": "STAFFORD GAMBIT",
+  "hook": "THE QUEEN IS BAIT",
+  "format": "4:5",
+  "trapCard": {
+    "title": "THE STAFFORD TRAP",
+    "subtitle": "STAFFORD GAMBIT",
+    "atMove": 11
+  },
+  "moves": [
+    {
+      "san": "e4",
+      "badge": "book"
+    },
+    {
+      "san": "e5",
+      "badge": "book"
+    },
+    {
+      "san": "Nf3",
+      "badge": "book"
+    },
+    {
+      "san": "Nf6",
+      "badge": "book",
+      "label": "Petrov Defense"
+    },
+    {
+      "san": "Nxe5",
+      "badge": "excellent"
+    },
+    {
+      "san": "Nc6",
+      "badge": "book",
+      "label": "Stafford Gambit"
+    },
+    {
+      "san": "Nxc6",
+      "badge": "excellent"
+    },
+    {
+      "san": "dxc6",
+      "badge": "book"
+    },
+    {
+      "san": "d3",
+      "badge": "book"
+    },
+    {
+      "san": "Bc5",
+      "badge": "excellent",
+      "arrow": {
+        "from": "c5",
+        "to": "f2",
+        "color": "#FF3B30",
+        "dashed": true
+      },
+      "highlight": [
+        "f2"
+      ]
+    },
+    {
+      "san": "Bg5?",
+      "label": "Mistake"
+    },
+    {
+      "san": "Nxe4!!",
+      "arrow": {
+        "from": "f6",
+        "to": "e4",
+        "color": "#12D6C3"
+      }
+    },
+    {
+      "san": "Bxd8??",
+      "label": "Blunder"
+    },
+    {
+      "san": "Bxf2+",
+      "badge": "excellent",
+      "key": true
+    },
+    {
+      "san": "Ke2",
+      "badge": "!"
+    },
+    {
+      "san": "Bg4#",
+      "arrow": {
+        "from": "c8",
+        "to": "g4",
+        "color": "#37D67A"
+      }
+    }
+  ]
+}
