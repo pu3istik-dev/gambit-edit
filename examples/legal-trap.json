@@ -1,0 +1,93 @@
+{
+  "title": "LÉGAL TRAP",
+  "hook": "SACRIFICE THE QUEEN, MATE IN 3",
+  "format": "4:5",
+  "trapCard": {
+    "title": "THE LÉGAL MATE",
+    "subtitle": "LÉGAL TRAP",
+    "atMove": 8
+  },
+  "moves": [
+    {
+      "san": "e4",
+      "badge": "book"
+    },
+    {
+      "san": "e5",
+      "badge": "book"
+    },
+    {
+      "san": "Nf3",
+      "badge": "book"
+    },
+    {
+      "san": "d6",
+      "badge": "book",
+      "label": "Philidor Defense"
+    },
+    {
+      "san": "Bc4",
+      "badge": "book",
+      "arrow": {
+        "from": "c4",
+        "to": "f7",
+        "color": "#FF9F2E"
+      },
+      "highlight": [
+        "f7"
+      ]
+    },
+    {
+      "san": "Bg4",
+      "badge": "excellent",
+      "arrow": {
+        "from": "g4",
+        "to": "d1",
+        "color": "#FF3B30",
+        "dashed": true
+      },
+      "highlight": [
+        "d1"
+      ]
+    },
+    {
+      "san": "Nc3",
+      "badge": "book"
+    },
+    {
+      "san": "g6?",
+      "label": "Mistake"
+    },
+    {
+      "san": "Nxe5!!",
+      "arrow": {
+        "from": "f3",
+        "to": "e5",
+        "color": "#12D6C3"
+      }
+    },
+    {
+      "san": "Bxd1??"
+    },
+    {
+      "san": "Bxf7+!!",
+      "arrow": {
+        "from": "c4",
+        "to": "f7",
+        "color": "#12D6C3"
+      }
+    },
+    {
+      "san": "Ke7",
+      "badge": "!"
+    },
+    {
+      "san": "Nd5#",
+      "arrow": {
+        "from": "c3",
+        "to": "d5",
+        "color": "#37D67A"
+      }
+    }
+  ]
+}
