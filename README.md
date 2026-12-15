@@ -6,9 +6,6 @@ The repo is built to be handed to a coding agent. You give Claude Code or Codex 
 
 ![Intro card](docs/intro.jpg)
 ![Opening moves with book badges](docs/opening.jpg)
-![Trap card](docs/trap-card.jpg)
-![Brilliant move with arrow](docs/brilliant.jpg)
-![Checkmate](docs/checkmate.jpg)
 
 Frames above are from the Northern Gambit edit this project grew out of: 19 moves, 32.5 seconds, 1080×1350 at 60 fps. The line ends in the Légal mate, which is why there are two `!!` badges in a row near the end.
 
