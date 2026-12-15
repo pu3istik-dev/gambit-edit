@@ -50,7 +50,7 @@ const Badge: React.FC<{
   fps: number;
   theme: Theme;
 }> = ({kind, x, y, sq, boardW, showAt, frame, fps, theme}) => {
-  const pop = spring({frame: frame - showAt * fps, fps, config: {damping: 9, stiffness: 230, mass: 0.7}});
+  const pop = spring({frame: frame - showAt * fps, fps, config: {damping: 7.5, stiffness: 320, mass: 0.6}});
   if (pop <= 0.01) return null;
   const color = badgeColor(kind, theme);
   const size = sq * 0.46;
@@ -187,7 +187,89 @@ const Burst: React.FC<{x: number; y: number; at: number; t: number; color: strin
   );
 };
 
-type CamKey = {t: number; scale: number; fx: number; fy: number; blur: number};
+/**
+ * Landing impact: a flash on the destination square plus an expanding ring.
+ * Strength 1 = quiet move, 2 = capture, 3 = brilliant/mate.
+ */
+const Impact: React.FC<{x: number; y: number; at: number; t: number; color: string; sq: number; strength: number}> = ({
+  x,
+  y,
+  at,
+  t,
+  color,
+  sq,
+  strength,
+}) => {
+  const k = (t - at) / (0.34 + strength * 0.09);
+  if (k < 0 || k > 1) return null;
+  const ring = sq * (0.55 + easeOut(k) * (0.75 + strength * 0.45));
+  return (
+    <>
+      <div
+        style={{
+          position: 'absolute',
+          left: x * sq,
+          top: y * sq,
+          width: sq,
+          height: sq,
+          background: color,
+          opacity: (1 - k) * (0.22 + strength * 0.16),
+          zIndex: 3,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          left: (x + 0.5) * sq - ring / 2,
+          top: (y + 0.5) * sq - ring / 2,
+          width: ring,
+          height: ring,
+          borderRadius: '50%',
+          border: `${Math.max(3, sq * 0.035 * strength)}px solid ${color}`,
+          boxShadow: `0 0 ${sq * 0.22}px ${color}`,
+          opacity: (1 - k) * 0.95,
+          zIndex: 34,
+        }}
+      />
+      {strength >= 3 && (
+        <div
+          style={{
+            position: 'absolute',
+            left: (x + 0.5) * sq - ring * 0.32,
+            top: (y + 0.5) * sq - ring * 0.32,
+            width: ring * 0.64,
+            height: ring * 0.64,
+            borderRadius: '50%',
+            border: `${Math.max(2, sq * 0.025)}px solid #fff`,
+            opacity: (1 - k) * 0.9,
+            zIndex: 34,
+          }}
+        />
+      )}
+    </>
+  );
+};
+
+type CamKey = {t: number; scale: number; fx: number; fy: number; blur: number; rot: number};
+
+// Full-square highlight color by badge, reference-edit style: the whole
+// destination square lights up bright, not a soft tint.
+const squareColor = (kind: BadgeKind): string => {
+  switch (kind) {
+    case '!!':
+    case '#':
+    case 'excellent':
+    case 'best':
+      return '#1FD65F';
+    case '??':
+    case '?':
+      return '#FF2E2E';
+    case '!':
+      return '#1E9BFF';
+    default:
+      return '#FF9F2E';
+  }
+};
 
 export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
   const frame = useCurrentFrame();
@@ -204,39 +286,44 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
   const sq = boardW / 8;
   const boardY = Math.round((height - boardW) / 2);
 
-  // Camera: wide for the opening, push in on key moves, blur behind cards.
+  // Camera: follows the moving piece. Focus is the move's midpoint biased
+  // toward the destination, pulled toward board centre so edge squares
+  // (d8, f2) never sit at the frame edge. No tilt on moves — alternating
+  // tilt sign per key move read as jerking; a soft tilt stays on the trap
+  // card only. One key per move, arriving at landing, so velocity is
+  // continuous with smootherstep interpolation.
   const camKeys = useMemo<CamKey[]>(() => {
     const keys: CamKey[] = [
-      {t: 0, scale: 1.18, fx: 4, fy: 4, blur: 5},
-      {t: timeline.intro.end - 0.3, scale: 1.18, fx: 4, fy: 4, blur: 5},
-      {t: timeline.intro.end + 0.5, scale: 1.02, fx: 4, fy: 4, blur: 0},
+      {t: 0, scale: 1.18, fx: 4, fy: 4, blur: 5, rot: 0},
+      {t: timeline.intro.end - 0.3, scale: 1.18, fx: 4, fy: 4, blur: 5, rot: 0},
+      {t: timeline.intro.end + 0.5, scale: 1.14, fx: 4, fy: 4, blur: 0, rot: 0},
     ];
     for (const m of timeline.moves) {
-      if (!m.key) continue;
+      const from = squareXY(m.from, orientation);
       const to = squareXY(m.to, orientation);
-      keys.push({t: Math.max(m.at - 0.55, timeline.intro.end + 0.5), scale: 1.3, fx: to.x + 0.5, fy: to.y + 0.5, blur: 0});
-      keys.push({t: m.at + m.dur + 0.75, scale: 1.34, fx: to.x + 0.5, fy: to.y + 0.5, blur: 0});
-    }
-    // Hold the wide opening shot until shortly before the trap card or the
-    // first key move. Without a hold key, interpolation to the next camera
-    // key starts minutes early and the opening slowly zooms and blurs.
-    const firstPush = Math.min(
-      timeline.trapCard?.start ?? Infinity,
-      timeline.moves.find((m) => m.key)?.at ?? Infinity,
-    );
-    if (Number.isFinite(firstPush)) {
-      keys.push({t: Math.max(firstPush - 0.7, timeline.intro.end + 0.6), scale: 1.06, fx: 4, fy: 4, blur: 0});
+      const fx = lerp(lerp(from.x, to.x, 0.72) + 0.5, 4, m.key ? 0.3 : 0.52);
+      const fy = lerp(lerp(from.y, to.y, 0.72) + 0.5, 4, m.key ? 0.3 : 0.52);
+      keys.push({
+        t: m.at + m.dur * 0.92,
+        scale: m.key ? 1.34 : 1.17,
+        fx,
+        fy,
+        blur: 0,
+        rot: 0,
+      });
     }
     if (timeline.trapCard) {
-      keys.push({t: timeline.trapCard.start + 0.2, scale: 1.32, fx: 4, fy: 3.6, blur: 9});
-      keys.push({t: timeline.trapCard.end - 0.2, scale: 1.32, fx: 4, fy: 3.6, blur: 9});
+      // Glide to centre behind the card, gentle tilt, then the next move
+      // key (Nxe4!!) takes over smoothly from here.
+      keys.push({t: timeline.trapCard.start + 0.35, scale: 1.3, fx: 4, fy: 3.8, blur: 9, rot: -1.2});
+      keys.push({t: timeline.trapCard.end - 0.35, scale: 1.3, fx: 4, fy: 3.8, blur: 9, rot: 0.8});
     }
     if (timeline.mate) {
-      keys.push({t: timeline.mate.start, scale: 1.14, fx: 4, fy: 3.6, blur: 0});
-      keys.push({t: timeline.mate.end, scale: 1.06, fx: 4, fy: 4, blur: 0});
+      keys.push({t: timeline.mate.start + 0.4, scale: 1.26, fx: 4, fy: 3.9, blur: 0, rot: 0});
+      keys.push({t: timeline.mate.end, scale: 1.18, fx: 4, fy: 4, blur: 0, rot: 0});
     }
-    keys.push({t: timeline.endCard.start + 0.3, scale: 1.3, fx: 4, fy: 3.6, blur: 10});
-    keys.push({t: timeline.duration, scale: 1.36, fx: 4, fy: 3.6, blur: 12});
+    keys.push({t: timeline.endCard.start + 0.3, scale: 1.32, fx: 4, fy: 3.8, blur: 10, rot: 0});
+    keys.push({t: timeline.duration, scale: 1.38, fx: 4, fy: 3.8, blur: 12, rot: 0});
     return keys.sort((a, b) => a.t - b.t);
   }, [timeline, orientation]);
 
@@ -245,12 +332,14 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
     while (i < camKeys.length - 2 && t > camKeys[i + 1].t) i++;
     const a = camKeys[i];
     const b = camKeys[i + 1];
-    const k = easeInOut(prog(t, a.t, b.t));
+    const p = prog(t, a.t, b.t);
+    const k = p * p * p * (p * (p * 6 - 15) + 10); // smootherstep: zero velocity at keys
     return {
       scale: lerp(a.scale, b.scale, k),
       fx: lerp(a.fx, b.fx, k),
       fy: lerp(a.fy, b.fy, k),
       blur: lerp(a.blur, b.blur, k),
+      rot: lerp(a.rot, b.rot, k),
     };
   }, [camKeys, t]);
 
@@ -258,12 +347,35 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
   // Without this, focusing a corner square (d1, a8) slides the board halfway
   // out of the picture and leaves a black slab behind the notation pill.
   const clampRange = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
-  const tx = clampRange(width / 2 - cam.scale * cam.fx * sq, width - cam.scale * boardW, 0);
-  const ty = clampRange(
-    height / 2 - cam.scale * cam.fy * sq - boardY,
-    height - boardY - cam.scale * boardW,
-    -boardY,
-  );
+  // Impact shake + camera punch on landings: small on captures, biggest on
+  // brilliant/mate. Ordinary moves stay calm.
+  let shakeX = 0;
+  let shakeY = 0;
+  let punch = 0;
+  for (const m of timeline.moves) {
+    const land = m.at + m.dur * 0.92;
+    const dt = t - land;
+    const strength = m.badge === '!!' || m.badge === '#' ? 3 : m.isCapture ? 2 : m.key ? 2 : 0;
+    if (!strength || dt < 0 || dt > 0.42) continue;
+    const decay = Math.exp(-dt * 11) * strength;
+    shakeX += Math.sin(dt * 95 + m.index) * decay * 1.3;
+    shakeY += Math.cos(dt * 83 + m.index * 2) * decay * 1.1;
+    punch += Math.sin(Math.min(dt / 0.42, 1) * Math.PI) * 0.01 * strength;
+  }
+
+  // transformOrigin is the focus point, so the focus lands at
+  // (fx*sq + tx, boardY + fy*sq + ty). Centre it exactly, then clamp so
+  // the scaled board never leaves a gap at the frame's left/right edge
+  // (vertically the board is shorter than 9:16, so allow travel but keep
+  // the board overlapping the middle band).
+  const effScale = cam.scale + punch;
+  const txLo = width - effScale * boardW + cam.fx * sq * (effScale - 1);
+  const txHi = cam.fx * sq * (effScale - 1);
+  const tx = clampRange(width / 2 - cam.fx * sq, Math.min(txLo, txHi), Math.max(txLo, txHi)) + shakeX;
+  const tyDesired = height / 2 - boardY - cam.fy * sq;
+  const tyLo = height - boardY - effScale * boardW + cam.fy * sq * (effScale - 1) - height * 0.16;
+  const tyHi = -boardY + cam.fy * sq * (effScale - 1) + height * 0.16;
+  const ty = clampRange(tyDesired, Math.min(tyLo, tyHi), Math.max(tyLo, tyHi)) + shakeY;
 
   const current: TimedMove | undefined = [...timeline.moves].reverse().find((m) => t >= m.at - 0.05);
   const introOut = easeIn(prog(t, timeline.intro.end - 0.35, timeline.intro.end + 0.25));
@@ -297,14 +409,13 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
 
   const highlights: {sq: string; color: string; opacity: number}[] = [];
   if (current && !(timeline.trapCard && t > timeline.trapCard.start && t < timeline.trapCard.end)) {
-    highlights.push({sq: current.from, color: '#FF9F2E', opacity: 0.42});
-    highlights.push({
-      sq: current.to,
-      color: current.badge === '!!' || current.badge === '#' ? theme.brilliant : '#FF9F2E',
-      opacity: 0.55,
-    });
+    // Reference style: whole squares lit bright — teal where the piece came
+    // from, badge color where it landed, pulsing while the move is current.
+    const pulse = 0.78 + Math.sin(t * 6) * 0.1;
+    highlights.push({sq: current.from, color: '#12B5C9', opacity: 0.62});
+    highlights.push({sq: current.to, color: squareColor(current.badge), opacity: pulse});
     for (const h of current.spec.highlight ?? []) {
-      highlights.push({sq: h, color: theme.blunder, opacity: 0.38 + Math.sin(t * 7) * 0.14});
+      highlights.push({sq: h, color: '#FF2E2E', opacity: 0.55 + Math.sin(t * 7) * 0.18});
     }
   }
   if (timeline.mate && t > timeline.mate.start) {
@@ -313,7 +424,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
       // Find the king's final square from its last leg (or start square).
       let finalSq = kingSq.startSquare;
       for (const m of timeline.moves) for (const leg of m.legs) if (leg.pieceId === kingSq.id) finalSq = leg.to;
-      highlights.push({sq: finalSq, color: theme.blunder, opacity: 0.7});
+      highlights.push({sq: finalSq, color: '#FF2E2E', opacity: 0.88});
     }
   }
 
@@ -333,8 +444,8 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
           top: boardY,
           width: boardW,
           height: boardW,
-          transform: `translate(${tx}px, ${ty}px) scale(${cam.scale})`,
-          transformOrigin: '0 0',
+          transform: `translate(${tx}px, ${ty}px) scale(${cam.scale + punch}) rotate(${cam.rot}deg)`,
+          transformOrigin: `${cam.fx * sq}px ${cam.fy * sq}px`,
           filter: cam.blur > 0.2 ? `blur(${Math.min(cam.blur, 7)}px) brightness(0.82)` : undefined,
           boxShadow: '0 40px 120px rgba(0,0,0,0.8)',
         }}
@@ -421,6 +532,36 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
           const s = pieceStateAt(piece, timeline.moves, t, orientation);
           if (s.dead) return null;
           const isWhite = piece.color === 'w';
+          // Reference piece edit: the moving piece grows past its square
+          // while it travels, lands with a hard squash pop and a thick
+          // badge-coloured glow outline, hero-sized on !!/#.
+          let popX = 1;
+          let popY = 1;
+          let glow = 0;
+          let hero = 1;
+          let glowColor = '#1FD65F';
+          let wobble = 0;
+          for (const m of timeline.moves) {
+            if (!m.legs.some((leg) => leg.pieceId === piece.id)) continue;
+            const big = m.badge === '!!' || m.badge === '#';
+            // Grow during the move itself.
+            const travel = prog(t, m.at, m.at + m.dur * 0.92);
+            if (t >= m.at && t <= m.at + m.dur * 0.92) {
+              hero = Math.max(hero, 1 + Math.sin(travel * Math.PI) * (big ? 0.34 : m.key ? 0.24 : 0.13));
+              glow = Math.max(glow, Math.sin(travel * Math.PI) * (big ? 0.9 : 0.45));
+              glowColor = squareColor(m.badge);
+            }
+            const dt = t - (m.at + m.dur * 0.92);
+            if (dt < 0 || dt > (big ? 1.5 : 0.45)) continue;
+            const amp = (big ? 0.42 : m.isCapture ? 0.3 : 0.17) * Math.exp(-dt * 8);
+            const wob = Math.sin(dt * 36) * amp;
+            popY = 1 + wob;
+            popX = 1 - wob * 0.7;
+            hero = Math.max(hero, 1 + (big ? 0.3 : m.key ? 0.18 : 0.07) * Math.exp(-dt * 3.2));
+            glow = Math.max(glow, Math.exp(-dt * (big ? 2.0 : 6)) * (big ? 1.15 : 0.65));
+            glowColor = squareColor(m.badge);
+            wobble = Math.sin(dt * 30) * (big ? 5 : 2.5) * Math.exp(-dt * 7);
+          }
           return (
             <div
               key={piece.id}
@@ -434,18 +575,42 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontFamily: PIECE_FONT,
-                fontSize: s.type === 'p' ? sq * 0.71 : sq * 0.83,
+                fontSize: s.type === 'p' ? sq * 0.74 : sq * 0.88,
                 lineHeight: 1,
-                color: isWhite ? '#FAFAFC' : '#1B1B21',
-                WebkitTextStroke: isWhite ? '3px #26262E' : '2.5px rgba(240,240,245,0.85)',
-                textShadow: `0 ${5 + s.lift * 18}px ${8 + s.lift * 20}px rgba(0,0,0,${0.38 + s.lift * 0.2})`,
+                color: isWhite ? '#FAFAFC' : '#141419',
+                WebkitTextStroke: isWhite
+                  ? `${3 + glow * 3}px ${glow > 0.25 ? glowColor : '#26262E'}`
+                  : `${2.5 + glow * 3}px ${glow > 0.25 ? glowColor : 'rgba(240,240,245,0.9)'}`,
+                textShadow: `0 ${5 + s.lift * 18}px ${8 + s.lift * 20}px rgba(0,0,0,${0.38 + s.lift * 0.2})${
+                  glow > 0.03
+                    ? `, 0 0 ${sq * 0.55 * glow}px ${glowColor}, 0 0 ${sq * 0.26 * glow}px ${glowColor}, 0 0 ${sq * 0.1 * glow}px #fff`
+                    : ''
+                }`,
                 opacity: s.opacity,
-                transform: `translateY(${-s.lift * sq * 0.12}px) scale(${s.scale})`,
+                transform: `translateY(${-s.lift * sq * 0.12}px) rotate(${s.rotate + wobble}deg) scale(${s.scale * hero * popX}, ${s.scale * hero * popY})`,
+                transformOrigin: '50% 82%',
                 zIndex: 10 + Math.round(s.lift * 10) + (s.type === 'k' ? 2 : 0),
               }}
             >
               {GLYPH[s.type]}
             </div>
+          );
+        })}
+
+        {timeline.moves.map((m) => {
+          const {x, y} = squareXY(m.to, orientation);
+          const strength = m.badge === '!!' || m.badge === '#' ? 3 : m.isCapture || m.key ? 2 : 1;
+          return (
+            <Impact
+              key={`impact-${m.index}`}
+              x={x}
+              y={y}
+              at={m.at + m.dur * 0.92}
+              t={t}
+              color={squareColor(m.badge)}
+              sq={sq}
+              strength={strength}
+            />
           );
         })}
 
@@ -458,17 +623,17 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
                 key={m.index}
                 x={x}
                 y={y}
-                at={m.at + m.dur * 0.8}
+                at={m.at + m.dur * 0.92}
                 t={t}
                 color={m.badge === '??' ? theme.blunder : m.badge === '!!' ? theme.brilliant : '#FF9F2E'}
                 sq={sq}
-                n={m.badge === '??' ? 24 : 15}
+                n={m.badge === '!!' || m.badge === '#' ? 30 : m.badge === '??' ? 24 : 17}
               />
             );
           })}
 
         {timeline.moves.map((m, i) => {
-          const show = m.at + m.dur * 0.85;
+          const show = m.at + m.dur * 0.92; // badge pops exactly on landing impact
           const next = timeline.moves[i + 1];
           // A badge leaves when the next move's badge arrives; otherwise two
           // badges from consecutive moves end up on screen at once.
@@ -630,7 +795,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
         </AbsoluteFill>
       )}
 
-      <AbsoluteFill style={{background: 'radial-gradient(ellipse 88% 88% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.5) 100%)', pointerEvents: 'none'}} />
+      <AbsoluteFill style={{background: 'radial-gradient(ellipse 92% 92% at 50% 50%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.72) 100%)', pointerEvents: 'none'}} />
     </AbsoluteFill>
   );
 };

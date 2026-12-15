@@ -1,7 +1,7 @@
 {
   "title": "STAFFORD GAMBIT",
   "hook": "THE QUEEN IS BAIT",
-  "format": "4:5",
+  "format": "9:16",
   "trapCard": {
     "title": "THE STAFFORD TRAP",
     "subtitle": "STAFFORD GAMBIT",
@@ -92,5 +92,15 @@
         "color": "#37D67A"
       }
     }
-  ]
+  ],
+  "timing": {
+    "intro": 3.2,
+    "openingStep": 0.92,
+    "openingMoveDur": 0.62,
+    "keyStep": 2.15,
+    "keyMoveDur": 1.05,
+    "trapCard": 3.2,
+    "mateHold": 2.6,
+    "endCard": 3.4
+  }
 }

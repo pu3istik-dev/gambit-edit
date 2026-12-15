@@ -139,7 +139,7 @@ Four lines ship with the project, all verified by the test suite to be legal and
 
 Northern Gambit into the Légal mate, 19 plies. The original edit, and the reference for how badges, arrows and the trap card are supposed to feel.
 
-Stafford Gambit, 16 plies, Black mates with `8... Bg4#`. The queen grab on d8 is the blunder the whole opening is fishing for.
+Stafford Gambit, 16 plies, Black mates with `8... Bg4#`. The queen grab on d8 is the blunder the whole opening is fishing for. This is the current reference edit: 9:16, slower pacing, the landing square lit up in full color (green for strong moves, red for mistakes), the moving piece grown with a badge-colored outline and glow, impact rings on landing, captured pieces flying off, and a camera that follows the piece without jerking. Watch the finished video: [examples/stafford-gambit.mp4](examples/stafford-gambit.mp4) (720×1280 preview at 60 fps; render the JSON yourself for full 1080×1920). The track in that video is MXZI, Deno — "FAVELA", provided by NoCopyrightSounds (https://ncs.io/favela, @nocopyrightsounds #ncs). The music itself is not in this repo; if you post your own edit with that track, keep the credit.
 
 Englund Gambit, 16 plies, Black mates with `8... Qc1#`. A good example of naming the opening on the move where it appears and of a check (`5... Qb4+`) marked as a key move without a brilliant badge.
 

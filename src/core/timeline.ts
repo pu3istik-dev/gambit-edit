@@ -73,6 +73,8 @@ export type PieceState = {
   opacity: number;
   scale: number;
   lift: number;
+  /** Degrees; non-zero while a captured piece is knocked away. */
+  rotate: number;
   dead: boolean;
 };
 
@@ -95,6 +97,7 @@ export const pieceStateAt = (
   let opacity = 1;
   let scale = 1;
   let lift = 0;
+  let rotate = 0;
   let dead = false;
   for (const move of moves) {
     for (const leg of move.legs) {
@@ -109,11 +112,19 @@ export const pieceStateAt = (
       if (leg.promotionTo && k > 0.5) type = leg.promotionTo;
     }
     if (move.capturedPieceId === piece.id && t > move.at) {
-      const k = easeIn(clamp01((t - (move.at + move.dur * 0.55)) / (move.dur * 0.45 + 0.12)));
+      // Knocked away by the attacker: pop up, spin and shrink out along the
+      // attack direction instead of just fading in place.
+      const k = easeIn(clamp01((t - (move.at + move.dur * 0.7)) / (move.dur * 0.3 + 0.22)));
+      const a = squareXY(move.from, orientation);
+      const b = squareXY(move.to, orientation);
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      x += ((b.x - a.x) / len) * k * 0.55;
+      y += ((b.y - a.y) / len) * k * 0.55 - Math.sin(k * Math.PI) * 0.22;
+      rotate = k * 65 * (b.x >= a.x ? 1 : -1);
       opacity = 1 - k;
-      scale = 1 - k * 0.55;
+      scale = (1 + Math.sin(k * Math.PI) * 0.18) * (1 - k * 0.6);
       if (k >= 1) dead = true;
     }
   }
-  return {x, y, type, opacity, scale: scale * (1 + lift * 0.13), lift, dead};
+  return {x, y, type, opacity, scale: scale * (1 + lift * 0.13), lift, rotate, dead};
 };
