@@ -7,7 +7,13 @@ import {buildTimeline, pieceStateAt, squareXY} from '../src/core/timeline';
 const load = (name: string): GameConfig =>
   JSON.parse(readFileSync(new URL(`../examples/${name}`, import.meta.url), 'utf8')) as GameConfig;
 
-const EXAMPLES = ['northern-gambit.json', 'stafford-gambit.json', 'englund-gambit.json', 'legal-trap.json'];
+const EXAMPLES = [
+  'northern-gambit.json',
+  'stafford-gambit.json',
+  'englund-gambit.json',
+  'legal-trap.json',
+  'blackburne-shilling-gambit.json',
+];
 
 describe('example lines', () => {
   for (const name of EXAMPLES) {
