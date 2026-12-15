@@ -26,7 +26,7 @@ Also confirm the mate is the mate from the story. Some traps have two different 
 
 ## Step 2: write the config
 
-Copy the closest example in `examples/` and edit it. The four examples are the style reference: Northern Gambit for the full treatment, Légal Trap for the minimum, Stafford and Englund for Black mating.
+Copy the closest example in `examples/` and edit it. The five examples are the style reference: Northern Gambit for the full treatment, Légal Trap for the minimum, Stafford and Englund for Black mating, Blackburne Shilling for a 9:16 edit from Black's side of the board.
 
 Title and hook first. Title is two or three words, uppercase, the name of the opening or trap. The hook is one short line that gives a viewer a reason to stay: what is at stake, how fast the mate is, what gets sacrificed. "MATE IN 8 MOVES" works. "AN INTERESTING OPENING" does not. Do not promise a mate in N if the line mates in N+2. Count the moves.
 
