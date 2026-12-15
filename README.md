@@ -135,7 +135,7 @@ Per-move fields:
 
 ## Examples in the repo
 
-Four lines ship with the project, all verified by the test suite to be legal and to end in actual checkmate:
+Five lines ship with the project, all verified by the test suite to be legal and to end in actual checkmate:
 
 Northern Gambit into the Légal mate, 19 plies. The original edit, and the reference for how badges, arrows and the trap card are supposed to feel.
 
@@ -145,12 +145,15 @@ Englund Gambit, 16 plies, Black mates with `8... Qc1#`. A good example of naming
 
 Légal Trap, 13 plies, mate with `7. Nd5#`. The short version of the Northern idea. If you want to see the minimum viable config, read this one.
 
+Blackburne Shilling Gambit, 14 plies, Black mates with `7... Nf3#`. White grabs the pawn on e5, then the rook on f7, and the knight that looked like it was hanging delivers mate. This one is set up as a 9:16 edit from Black's side of the board (`"orientation": "black"`), with no trap card in the middle: the title chip and the badges carry the story.
+
 Render any of them the same way:
 
 ```bash
 npm run render -- --game examples/stafford-gambit.json --out out/stafford.mp4
 npm run render -- --game examples/englund-gambit.json --out out/englund.mp4
 npm run render -- --game examples/legal-trap.json --out out/legal.mp4
+npm run render -- --game examples/blackburne-shilling-gambit.json --out out/blackburne.mp4
 ```
 
 ## Adding your own gambit
@@ -181,7 +184,7 @@ When you re-render after a fix, change the filename: `my-trap-v2.mp4`, not the s
 
 `src/core/engine.ts` feeds your SAN list to chess.js and resolves each move to squares, captures, castling rook movement, en passant, promotion, check and mate. Pieces keep an identity based on their starting square, so animation follows the same knight across the whole line. `src/core/timeline.ts` turns the resolved game into seconds: intro, fast opening, trap card, slow key moves, mate banner, end card. It also answers "where is this piece at time t", with the rule that a move only affects a piece after the move starts. `src/video/ChessEdit.tsx` draws everything with Remotion: board, glyphs, badges, arrows, camera zooms, cards. `scripts/cli.ts` ties it together and `scripts/sfx.ts` synthesizes the move sounds.
 
-The split matters if you want to change behavior. Pacing questions go to the timeline. "Is this move legal" questions go to the engine. Anything visual goes to the video component. Tests live in `tests/` and run with `npm test`; they cover the four example lines, castling, en passant, promotion, captured-piece fade-out, and the first-frame regression.
+The split matters if you want to change behavior. Pacing questions go to the timeline. "Is this move legal" questions go to the engine. Anything visual goes to the video component. Tests live in `tests/` and run with `npm test`; they cover the five example lines, castling, en passant, promotion, captured-piece fade-out, and the first-frame regression.
 
 ## Troubleshooting
 
