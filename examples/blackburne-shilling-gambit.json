@@ -1,0 +1,114 @@
+{
+  "title": "BLACKBURNE SHILLING",
+  "hook": "MATE IN 7 MOVES",
+  "format": "9:16",
+  "orientation": "black",
+  "timing": {
+    "endCard": 2.0,
+    "intro": 1.5,
+    "keyMoveDur": 0.75,
+    "keyStep": 1.45,
+    "mateHold": 1.7,
+    "openingMoveDur": 0.42,
+    "openingStep": 0.62,
+    "trapCard": 0.9
+  },
+  "moves": [
+    {
+      "san": "e4",
+      "badge": "book"
+    },
+    {
+      "san": "e5",
+      "badge": "book"
+    },
+    {
+      "san": "Nf3",
+      "badge": "book"
+    },
+    {
+      "san": "Nc6",
+      "badge": "book"
+    },
+    {
+      "san": "Bc4",
+      "badge": "book",
+      "label": "Italian Game"
+    },
+    {
+      "san": "Nd4!?",
+      "label": "The Trap",
+      "key": true,
+      "arrow": {
+        "color": "#FF9F2E",
+        "from": "c6",
+        "to": "d4"
+      }
+    },
+    {
+      "san": "Nxe5?",
+      "label": "Mistake",
+      "key": true,
+      "highlight": [
+        "e5"
+      ]
+    },
+    {
+      "san": "Qg5!",
+      "label": "Only Move",
+      "key": true,
+      "arrow": {
+        "color": "#FF3B30",
+        "dashed": true,
+        "from": "g5",
+        "to": "g2"
+      },
+      "highlight": [
+        "g2",
+        "e5"
+      ]
+    },
+    {
+      "san": "Nxf7??",
+      "label": "Blunder",
+      "key": true
+    },
+    {
+      "san": "Qxg2",
+      "badge": "excellent",
+      "key": true,
+      "highlight": [
+        "h1"
+      ]
+    },
+    {
+      "san": "Rf1",
+      "badge": "!",
+      "key": true
+    },
+    {
+      "san": "Qxe4+",
+      "badge": "excellent",
+      "key": true,
+      "arrow": {
+        "color": "#FF3B30",
+        "from": "g2",
+        "to": "e4"
+      }
+    },
+    {
+      "san": "Be2",
+      "badge": "!",
+      "key": true
+    },
+    {
+      "san": "Nf3#",
+      "key": true,
+      "arrow": {
+        "color": "#37D67A",
+        "from": "d4",
+        "to": "f3"
+      }
+    }
+  ]
+}
