@@ -6,6 +6,8 @@ You are probably here because someone gave you this repo and asked for a video a
 
 Find the line. Prove every move is legal with the checker, not with your memory. Write one JSON config. Render a draft. Extract frames and actually look at them, starting with frame one. Fix what is wrong. Render the final video under a fresh filename. Hand back the video plus a title, a description, and a pinned comment the user can post.
 
+Two skills ship with this repo in `.claude/skills/`. Read both before rendering: `chess-edit-60fps` (every render at exactly 60 fps, proven from the finished file) and `motion-skills` (the Remotion and motion-graphics skills this project was built with — remotion-dev/skills, remotion-motion-graphics, claude-motion, plus motion-canvas and RIFE as references — and when to use each).
+
 ## Step 1: get the line, then verify it
 
 Chess lines from memory are wrong more often than anyone expects. A move order swap, a capture that is illegal because the piece is pinned, a mate that is actually check with an escape square. The viewer who spots it will say so in the comments, and they will be right.
