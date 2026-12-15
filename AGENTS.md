@@ -82,7 +82,7 @@ If something is wrong, fix the config and re-render the draft. Badge covering a 
 npm run render -- --game examples/<name>.json --out out/<name>-v2.mp4
 ```
 
-Full resolution, no `--scale`. Every version gets a new filename. Never overwrite the file you already showed the user: chat apps and video players cache by name, and the user will watch the old cached version and tell you nothing changed. This has happened. Version the name, every time.
+Full resolution, no `--scale`, and always 60 fps — drafts included. Never lower the frame rate to make a render faster; lower the resolution instead. The full rule, including how to prove 60 fps from the finished file with ffprobe, is in `.claude/skills/chess-edit-60fps/SKILL.md`. Read it before rendering. Every version gets a new filename. Never overwrite the file you already showed the user: chat apps and video players cache by name, and the user will watch the old cached version and tell you nothing changed. This has happened. Version the name, every time.
 
 If the render runs out of memory, render at `--scale=0.5` to prove the edit is correct, then render the final in chunks using Remotion's `--frames` option and join with ffmpeg. Tell the user what you did. A half-resolution video delivered honestly beats a full-resolution promise that crashed.
 
