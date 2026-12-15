@@ -1,0 +1,24 @@
+name: Bug report
+description: Something rendered wrong or crashed
+title: "Bug: "
+labels: [bug]
+body:
+  - type: textarea
+    id: config
+    attributes:
+      label: Game config
+      description: Paste the JSON you rendered, or link the example file.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Which frame, which move, what looks wrong. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: macOS 15, Node 22, ffmpeg installed
