@@ -145,7 +145,7 @@ Englund Gambit, 16 plies, Black mates with `8... Qc1#`. A good example of naming
 
 Légal Trap, 13 plies, mate with `7. Nd5#`. The short version of the Northern idea. If you want to see the minimum viable config, read this one.
 
-Blackburne Shilling Gambit, 14 plies, Black mates with `7... Nf3#`. White grabs the pawn on e5, then the rook on f7, and the knight that looked like it was hanging delivers mate. This one is set up as a 9:16 edit from Black's side of the board (`"orientation": "black"`), with no trap card in the middle: the title chip and the badges carry the story.
+Blackburne Shilling Gambit, 14 plies, Black mates with `7... Nf3#`. White grabs the pawn on e5, then the rook on f7, and the knight that looked like it was hanging delivers mate. This one is set up as a 9:16 edit from Black's side of the board (`"orientation": "black"`), with no trap card in the middle: the title chip and the badges carry the story. Watch the finished video: [examples/blackburne-shilling-gambit.mp4](examples/blackburne-shilling-gambit.mp4) (720×1280 preview at 60 fps). The track in that video is CHASHKAKEFIRA — "MONTAGEM FAVELA", provided by NoCopyrightSounds (https://ncs.io/montagemfavela, @nocopyrightsounds #ncs).
 
 Render any of them the same way:
 
