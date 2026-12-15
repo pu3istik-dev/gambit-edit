@@ -1,0 +1,119 @@
+import type {GameConfig, Timing} from './types';
+import {DEFAULT_TIMING} from './types';
+import type {PieceDef, ResolvedGame, ResolvedMove} from './engine';
+
+export type TimedMove = ResolvedMove & {at: number; dur: number};
+
+export type Timeline = {
+  intro: {start: number; end: number};
+  moves: TimedMove[];
+  trapCard?: {start: number; end: number; atMove: number};
+  mate?: {start: number; end: number};
+  endCard: {start: number; end: number};
+  duration: number;
+};
+
+/**
+ * Lay the game out in time: intro card, fast opening, optional trap card
+ * before the key move, slow key moves, mate banner, end card.
+ * A move is "slow" when it is marked key, carries a !!/??/# badge, or comes
+ * after the trap card.
+ */
+export const buildTimeline = (config: GameConfig, game: ResolvedGame): Timeline => {
+  const timing: Timing = {...DEFAULT_TIMING, ...config.timing};
+  const trapAt = config.trapCard?.atMove;
+  let cursor = timing.intro;
+  let trapCard: Timeline['trapCard'];
+  const moves: TimedMove[] = game.moves.map((move) => {
+    if (trapAt !== undefined && move.index === trapAt) {
+      trapCard = {start: cursor, end: cursor + timing.trapCard, atMove: trapAt};
+      cursor += timing.trapCard;
+    }
+    const slow = move.key || (trapAt !== undefined && move.index >= trapAt);
+    const at = cursor;
+    const dur = slow ? timing.keyMoveDur : timing.openingMoveDur;
+    cursor += slow ? timing.keyStep : timing.openingStep;
+    return {...move, at, dur};
+  });
+  // Trap card configured past the last move: still show it before the end card.
+  if (trapAt !== undefined && !trapCard) {
+    trapCard = {start: cursor, end: cursor + timing.trapCard, atMove: trapAt};
+    cursor += timing.trapCard;
+  }
+  let mate: Timeline['mate'];
+  if (game.isCheckmate) {
+    mate = {start: cursor + 0.15, end: cursor + 0.15 + timing.mateHold};
+    cursor = mate.end;
+  }
+  const endCard = {start: cursor, end: cursor + timing.endCard};
+  return {
+    intro: {start: 0, end: timing.intro},
+    moves,
+    trapCard,
+    mate,
+    endCard,
+    duration: endCard.end,
+  };
+};
+
+export const squareXY = (square: string, orientation: 'white' | 'black' = 'white') => {
+  const file = square.charCodeAt(0) - 97; // a=0
+  const rank = Number(square[1]) - 1; // 1=0
+  return orientation === 'white' ? {x: file, y: 7 - rank} : {x: 7 - file, y: rank};
+};
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const easeInOut = (v: number) => (v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2);
+const easeIn = (v: number) => v * v;
+
+export type PieceState = {
+  x: number;
+  y: number;
+  type: string;
+  opacity: number;
+  scale: number;
+  lift: number;
+  dead: boolean;
+};
+
+/**
+ * Where a piece is at time t (square units, board coordinates).
+ *
+ * Critical rule: a leg only affects the piece once its move has started.
+ * Applying future legs early teleports a piece that moves twice to the
+ * start square of its second move in the very first frame — the classic
+ * bug this function (and its test) exists to prevent.
+ */
+export const pieceStateAt = (
+  piece: PieceDef,
+  moves: TimedMove[],
+  t: number,
+  orientation: 'white' | 'black' = 'white',
+): PieceState => {
+  let {x, y} = squareXY(piece.startSquare, orientation);
+  let type = piece.type;
+  let opacity = 1;
+  let scale = 1;
+  let lift = 0;
+  let dead = false;
+  for (const move of moves) {
+    for (const leg of move.legs) {
+      if (leg.pieceId !== piece.id || t < move.at) continue;
+      const k = easeInOut(clamp01((t - move.at) / move.dur));
+      const a = squareXY(leg.from, orientation);
+      const b = squareXY(leg.to, orientation);
+      x = a.x + (b.x - a.x) * k;
+      y = a.y + (b.y - a.y) * k;
+      const moving = t >= move.at && t <= move.at + move.dur;
+      lift = moving ? Math.sin(k * Math.PI) : 0;
+      if (leg.promotionTo && k > 0.5) type = leg.promotionTo;
+    }
+    if (move.capturedPieceId === piece.id && t > move.at) {
+      const k = easeIn(clamp01((t - (move.at + move.dur * 0.55)) / (move.dur * 0.45 + 0.12)));
+      opacity = 1 - k;
+      scale = 1 - k * 0.55;
+      if (k >= 1) dead = true;
+    }
+  }
+  return {x, y, type, opacity, scale: scale * (1 + lift * 0.13), lift, dead};
+};
