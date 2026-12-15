@@ -121,7 +121,7 @@ Fields, in the order you will probably touch them:
 
 `timing` overrides pacing in seconds: `intro`, `openingStep` (time between opening moves), `openingMoveDur` (how long a piece takes to slide), `keyStep`, `keyMoveDur`, `trapCard`, `mateHold`, `endCard`. The defaults give roughly 0.62s per opening move and 1.45s per key move. If your line is long, say 30 plies, either trim the line or drop `openingStep` to 0.45. Videos past about 35 seconds lose people unless the position is genuinely gripping.
 
-`fps` defaults to 60. 30 renders twice as fast and most platforms accept it fine, but piece slides look noticeably less smooth. Drafts at 30, final at 60 is a reasonable habit.
+`fps` defaults to 60, and 60 is the rule here, drafts included. The badge pops and piece slides were timed for it; at 30 the edit feels like it is running through syrup. If a render is slow, drop the resolution with `--scale=0.5`, not the frame rate. There is a skill for agents about exactly this: `.claude/skills/chess-edit-60fps/SKILL.md`. After rendering, check the file itself with ffprobe — `r_frame_rate` should read `60/1`.
 
 Per-move fields:
 
