@@ -202,7 +202,7 @@ const Impact: React.FC<{x: number; y: number; at: number; t: number; color: stri
 }) => {
   const k = (t - at) / (0.34 + strength * 0.09);
   if (k < 0 || k > 1) return null;
-  const ring = sq * (0.55 + easeOut(k) * (0.75 + strength * 0.45));
+  const ring = sq * (0.6 + easeOut(k) * (0.95 + strength * 0.6));
   return (
     <>
       <div
@@ -213,7 +213,7 @@ const Impact: React.FC<{x: number; y: number; at: number; t: number; color: stri
           width: sq,
           height: sq,
           background: color,
-          opacity: (1 - k) * (0.22 + strength * 0.16),
+          opacity: (1 - k) * (0.3 + strength * 0.2),
           zIndex: 3,
         }}
       />
@@ -301,11 +301,11 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
     for (const m of timeline.moves) {
       const from = squareXY(m.from, orientation);
       const to = squareXY(m.to, orientation);
-      const fx = lerp(lerp(from.x, to.x, 0.72) + 0.5, 4, m.key ? 0.3 : 0.52);
-      const fy = lerp(lerp(from.y, to.y, 0.72) + 0.5, 4, m.key ? 0.3 : 0.52);
+      const fx = lerp(lerp(from.x, to.x, 0.72) + 0.5, 4, m.slowMo ? 0.16 : m.key ? 0.3 : 0.52);
+      const fy = lerp(lerp(from.y, to.y, 0.72) + 0.5, 4, m.slowMo ? 0.16 : m.key ? 0.3 : 0.52);
       keys.push({
         t: m.at + m.dur * 0.92,
-        scale: m.key ? 1.34 : 1.17,
+        scale: m.slowMo ? 1.64 : m.key ? 1.44 : 1.22,
         fx,
         fy,
         blur: 0,
@@ -355,12 +355,12 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
   for (const m of timeline.moves) {
     const land = m.at + m.dur * 0.92;
     const dt = t - land;
-    const strength = m.badge === '!!' || m.badge === '#' ? 3 : m.isCapture ? 2 : m.key ? 2 : 0;
-    if (!strength || dt < 0 || dt > 0.42) continue;
+    const strength = m.slowMo ? 4.6 : m.badge === '!!' || m.badge === '#' ? 3 : m.isCapture ? 2 : m.key ? 2 : 0;
+    if (!strength || dt < 0 || dt > (m.slowMo ? 0.58 : 0.42)) continue;
     const decay = Math.exp(-dt * 11) * strength;
-    shakeX += Math.sin(dt * 95 + m.index) * decay * 1.3;
-    shakeY += Math.cos(dt * 83 + m.index * 2) * decay * 1.1;
-    punch += Math.sin(Math.min(dt / 0.42, 1) * Math.PI) * 0.01 * strength;
+    shakeX += Math.sin(dt * 95 + m.index) * decay * 2.6;
+    shakeY += Math.cos(dt * 83 + m.index * 2) * decay * 2.2;
+    punch += Math.sin(Math.min(dt / 0.42, 1) * Math.PI) * 0.022 * strength;
   }
 
   // transformOrigin is the focus point, so the focus lands at
@@ -544,21 +544,25 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
           for (const m of timeline.moves) {
             if (!m.legs.some((leg) => leg.pieceId === piece.id)) continue;
             const big = m.badge === '!!' || m.badge === '#';
-            // Grow during the move itself.
+            // Grow during the move itself. Slow-mo mate: the piece keeps
+            // swelling through the freeze, biggest right before impact.
             const travel = prog(t, m.at, m.at + m.dur * 0.92);
             if (t >= m.at && t <= m.at + m.dur * 0.92) {
-              hero = Math.max(hero, 1 + Math.sin(travel * Math.PI) * (big ? 0.34 : m.key ? 0.24 : 0.13));
-              glow = Math.max(glow, Math.sin(travel * Math.PI) * (big ? 0.9 : 0.45));
+              hero = Math.max(
+                hero,
+                1 + (m.slowMo ? Math.pow(travel, 1.4) * 0.85 : Math.sin(travel * Math.PI) * (big ? 0.55 : m.key ? 0.38 : 0.2)),
+              );
+              glow = Math.max(glow, (m.slowMo ? 0.4 + travel * 1.7 : Math.sin(travel * Math.PI) * (big ? 1.3 : 0.7)));
               glowColor = squareColor(m.badge);
             }
             const dt = t - (m.at + m.dur * 0.92);
             if (dt < 0 || dt > (big ? 1.5 : 0.45)) continue;
-            const amp = (big ? 0.42 : m.isCapture ? 0.3 : 0.17) * Math.exp(-dt * 8);
+            const amp = (m.slowMo ? 0.85 : big ? 0.6 : m.isCapture ? 0.42 : 0.24) * Math.exp(-dt * 8);
             const wob = Math.sin(dt * 36) * amp;
             popY = 1 + wob;
             popX = 1 - wob * 0.7;
-            hero = Math.max(hero, 1 + (big ? 0.3 : m.key ? 0.18 : 0.07) * Math.exp(-dt * 3.2));
-            glow = Math.max(glow, Math.exp(-dt * (big ? 2.0 : 6)) * (big ? 1.15 : 0.65));
+            hero = Math.max(hero, 1 + (m.slowMo ? 0.68 : big ? 0.48 : m.key ? 0.3 : 0.12) * Math.exp(-dt * 3.2));
+            glow = Math.max(glow, Math.exp(-dt * (big ? 2.0 : 6)) * (m.slowMo ? 2.2 : big ? 1.6 : 0.9));
             glowColor = squareColor(m.badge);
             wobble = Math.sin(dt * 30) * (big ? 5 : 2.5) * Math.exp(-dt * 7);
           }
@@ -599,7 +603,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
 
         {timeline.moves.map((m) => {
           const {x, y} = squareXY(m.to, orientation);
-          const strength = m.badge === '!!' || m.badge === '#' ? 3 : m.isCapture || m.key ? 2 : 1;
+          const strength = m.slowMo ? 4.2 : m.badge === '!!' || m.badge === '#' ? 3 : m.isCapture || m.key ? 2 : 1;
           return (
             <Impact
               key={`impact-${m.index}`}
@@ -615,7 +619,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
         })}
 
         {timeline.moves
-          .filter((m) => m.isCapture)
+          .filter((m) => m.isCapture || m.slowMo)
           .map((m) => {
             const {x, y} = squareXY(m.to, orientation);
             return (
@@ -627,7 +631,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
                 t={t}
                 color={m.badge === '??' ? theme.blunder : m.badge === '!!' ? theme.brilliant : '#FF9F2E'}
                 sq={sq}
-                n={m.badge === '!!' || m.badge === '#' ? 30 : m.badge === '??' ? 24 : 17}
+                n={m.slowMo ? 64 : m.badge === '!!' || m.badge === '#' ? 46 : m.badge === '??' ? 34 : 24}
               />
             );
           })}

@@ -23,6 +23,10 @@ export type MoveSpec = {
   label?: string;
   /** Force slow "key move" pacing + camera zoom for this move. */
   key?: boolean;
+  /** Dramatic slow-motion flight (~2.7x a key move) with a freeze just
+   *  before landing, a bigger hero piece and a harder camera push.
+   *  Meant for the mating move. Implies key pacing. */
+  slowMo?: boolean;
   arrow?: ArrowSpec;
   /** Extra squares to highlight while this move is on screen. */
   highlight?: string[];

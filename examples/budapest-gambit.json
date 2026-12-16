@@ -1,0 +1,127 @@
+{
+  "format": "9:16",
+  "hook": "MATE IN 8 MOVES",
+  "moves": [
+    {
+      "badge": "book",
+      "san": "d4"
+    },
+    {
+      "badge": "book",
+      "san": "Nf6"
+    },
+    {
+      "badge": "book",
+      "san": "c4"
+    },
+    {
+      "badge": "excellent",
+      "label": "Budapest Gambit",
+      "san": "e5"
+    },
+    {
+      "badge": "excellent",
+      "highlight": [
+        "e5"
+      ],
+      "san": "dxe5"
+    },
+    {
+      "arrow": {
+        "color": "#FF3B30",
+        "dashed": true,
+        "from": "g4",
+        "to": "e5"
+      },
+      "badge": "excellent",
+      "san": "Ng4"
+    },
+    {
+      "badge": "book",
+      "san": "Bf4"
+    },
+    {
+      "badge": "book",
+      "highlight": [
+        "e5"
+      ],
+      "san": "Nc6"
+    },
+    {
+      "badge": "book",
+      "san": "Nf3"
+    },
+    {
+      "arrow": {
+        "color": "#FF9F2E",
+        "from": "f8",
+        "to": "b4"
+      },
+      "badge": "excellent",
+      "key": true,
+      "san": "Bb4+"
+    },
+    {
+      "badge": "best",
+      "key": true,
+      "san": "Nbd2"
+    },
+    {
+      "badge": "excellent",
+      "highlight": [
+        "e5"
+      ],
+      "key": true,
+      "san": "Qe7"
+    },
+    {
+      "badge": "!",
+      "highlight": [
+        "b4"
+      ],
+      "key": true,
+      "label": "Attacks Bishop",
+      "san": "a3"
+    },
+    {
+      "arrow": {
+        "color": "#FF9F2E",
+        "from": "g4",
+        "to": "e5"
+      },
+      "badge": "excellent",
+      "key": true,
+      "san": "Ngxe5"
+    },
+    {
+      "highlight": [
+        "d3"
+      ],
+      "key": true,
+      "label": "Blunder",
+      "san": "axb4??"
+    },
+    {
+      "arrow": {
+        "color": "#37D67A",
+        "from": "e5",
+        "to": "d3"
+      },
+      "key": true,
+      "san": "Nd3#",
+      "slowMo": true
+    }
+  ],
+  "orientation": "black",
+  "timing": {
+    "endCard": 2.0,
+    "intro": 1.5,
+    "keyMoveDur": 0.75,
+    "keyStep": 1.45,
+    "mateHold": 1.7,
+    "openingMoveDur": 0.42,
+    "openingStep": 0.62,
+    "trapCard": 0.9
+  },
+  "title": "BUDAPEST GAMBIT"
+}

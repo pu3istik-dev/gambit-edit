@@ -13,6 +13,7 @@ const EXAMPLES = [
   'englund-gambit.json',
   'legal-trap.json',
   'blackburne-shilling-gambit.json',
+  'budapest-gambit.json',
 ];
 
 describe('example lines', () => {
@@ -128,6 +129,33 @@ describe('timeline', () => {
     expect(timeline.mate).toBeDefined();
     expect(timeline.duration).toBeGreaterThan(20);
     expect(timeline.duration).toBeLessThan(45);
+  });
+
+  it('slowMo mating move flies far longer and freezes before landing', () => {
+    const config = {
+      title: 'BUDAPEST GAMBIT',
+      orientation: 'black' as const,
+      moves: [
+        {san: 'd4'}, {san: 'Nf6'}, {san: 'c4'}, {san: 'e5'}, {san: 'dxe5'},
+        {san: 'Ng4'}, {san: 'Bf4'}, {san: 'Nc6'}, {san: 'Nf3'}, {san: 'Bb4+'},
+        {san: 'Nbd2'}, {san: 'Qe7'}, {san: 'a3'}, {san: 'Ngxe5'},
+        {san: 'axb4??'}, {san: 'Nd3#', slowMo: true},
+      ],
+    };
+    const game = resolveGame(config);
+    const timeline = buildTimeline(config, game);
+    const mate = timeline.moves[15];
+    expect(game.isCheckmate).toBe(true);
+    expect(mate.slowMo).toBe(true);
+    expect(mate.dur).toBeGreaterThan(timeline.moves[14].dur * 2.5);
+    const knight = game.pieces.find((p) => p.id === mate.legs[0].pieceId)!;
+    const frozenA = pieceStateAt(knight, timeline.moves, mate.at + mate.dur * 0.75, 'black');
+    const frozenB = pieceStateAt(knight, timeline.moves, mate.at + mate.dur * 0.84, 'black');
+    expect(frozenB.x).toBeCloseTo(frozenA.x);
+    expect(frozenB.y).toBeCloseTo(frozenA.y);
+    const landed = pieceStateAt(knight, timeline.moves, mate.at + mate.dur, 'black');
+    expect(landed.x).toBeCloseTo(squareXY('d3', 'black').x);
+    expect(landed.y).toBeCloseTo(squareXY('d3', 'black').y);
   });
 
   it('black orientation flips coordinates', () => {

@@ -1,5 +1,7 @@
 # gambit-edit
 
+[![CI](https://github.com/pu3istik-dev/gambit-edit/actions/workflows/ci.yml/badge.svg)](https://github.com/pu3istik-dev/gambit-edit/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/pu3istik-dev/gambit-edit)](https://github.com/pu3istik-dev/gambit-edit/releases)
+
 Turn a chess trap into a short vertical video: grey board, a badge on every move, a title card before the trap springs, and a slow finish when the brilliant moves land.
 
 The repo is built to be handed to a coding agent. You give Claude Code or Codex this folder and say "make an edit about the Stafford Gambit". The agent reads [AGENTS.md](AGENTS.md), writes a small JSON file with the line, checks that every move is legal, renders the video, looks at the frames, and fixes what looks wrong. You can also do all of that by hand. The JSON is the whole input either way.
@@ -131,21 +133,25 @@ Per-move fields:
 
 `key: true` forces slow pacing and a camera push-in for a move that does not carry a `!!`, `??` or `#` badge. Use it for a quiet move the whole trap hangs on. Do not use it everywhere; if everything is slow, nothing is.
 
+`slowMo: true` is for the mating move. The piece flies about 2.7 times longer than a key move, freezes in the air just before the landing square, then slams down with a bigger glow, impact ring and camera punch. The Budapest example ends this way: the knight hangs over d3 for a beat before the smothered mate lands. One move per video, maybe. Two slow-mo moves in a row would feel like the player is buffering.
+
 `arrow` draws an arrow while the move plays, starting slightly before the piece moves so the eye arrives first. Threat arrows work best dashed and red, the move you are about to play solid. `highlight` tints squares under the same timing; the f7 square in the Northern example glows while the bishop aims at it, two moves before the sacrifice. That kind of foreshadowing is most of what makes these edits watchable, so spend a minute on arrows and highlights instead of leaving them empty.
 
 ## Examples in the repo
 
-Five lines ship with the project, all verified by the test suite to be legal and to end in actual checkmate:
+Six lines ship with the project, all verified by the test suite to be legal and to end in actual checkmate:
 
 Northern Gambit into the Légal mate, 19 plies. The original edit, and the reference for how badges, arrows and the trap card are supposed to feel.
 
 Stafford Gambit, 16 plies, Black mates with `8... Bg4#`. The queen grab on d8 is the blunder the whole opening is fishing for. This is the current reference edit: 9:16, slower pacing, the landing square lit up in full color (green for strong moves, red for mistakes), the moving piece grown with a badge-colored outline and glow, impact rings on landing, captured pieces flying off, and a camera that follows the piece without jerking. Watch the finished video: [examples/stafford-gambit.mp4](examples/stafford-gambit.mp4) (720×1280 preview at 60 fps; render the JSON yourself for full 1080×1920). The track in that video is MXZI, Deno — "FAVELA", provided by NoCopyrightSounds (https://ncs.io/favela, @nocopyrightsounds #ncs). The music itself is not in this repo; if you post your own edit with that track, keep the credit.
 
-Englund Gambit, 16 plies, Black mates with `8... Qc1#`. A good example of naming the opening on the move where it appears and of a check (`5... Qb4+`) marked as a key move without a brilliant badge.
+Englund Gambit, 16 plies, Black mates with `8... Qc1#`. A good example of naming the opening on the move where it appears and of a check (`5... Qb4+`) marked as a key move without a brilliant badge. The edit made from this line passed 700 views on TikTok overnight ([watch it](https://www.tiktok.com/t/ZPFMLrLvu/)), which is why the newer examples are cut to about 21 seconds: the 33-second Stafford edit from the same night did far worse.
 
 Légal Trap, 13 plies, mate with `7. Nd5#`. The short version of the Northern idea. If you want to see the minimum viable config, read this one.
 
 Blackburne Shilling Gambit, 14 plies, Black mates with `7... Nf3#`. White grabs the pawn on e5, then the rook on f7, and the knight that looked like it was hanging delivers mate. This one is set up as a 9:16 edit from Black's side of the board (`"orientation": "black"`), with no trap card in the middle: the title chip and the badges carry the story. Watch the finished video: [examples/blackburne-shilling-gambit.mp4](examples/blackburne-shilling-gambit.mp4) (720×1280 preview at 60 fps). The track in that video is CHASHKAKEFIRA — "MONTAGEM FAVELA", provided by NoCopyrightSounds (https://ncs.io/montagemfavela, @nocopyrightsounds #ncs).
+
+Budapest Gambit, 16 plies, Black mates with `8... Nd3#`. The Kieninger trap: White grabs the bishop on b4 and the knight mates a king boxed in by its own pieces. This is the `slowMo` reference — 9:16 from Black's side, no trap card, and the mating knight freezes in the air before it lands.
 
 Render any of them the same way:
 
@@ -154,6 +160,7 @@ npm run render -- --game examples/stafford-gambit.json --out out/stafford.mp4
 npm run render -- --game examples/englund-gambit.json --out out/englund.mp4
 npm run render -- --game examples/legal-trap.json --out out/legal.mp4
 npm run render -- --game examples/blackburne-shilling-gambit.json --out out/blackburne.mp4
+npm run render -- --game examples/budapest-gambit.json --out out/budapest.mp4
 ```
 
 ## Adding your own gambit
@@ -178,13 +185,15 @@ ffmpeg -i out/my-trap-v1.mp4 -vf fps=1 out/frames-%02d.jpg
 
 Look at the first frame first. Then the trap card, the brilliant move, and the mate. Things that go wrong in practice: a badge covering the piece it belongs to, an arrow pointing at a square the piece left two moves ago, the notation pill disagreeing with the board, a title too long for the chip. All of those are config fixes, not code fixes.
 
+Got a trap of your own? Open an issue with the line in notation and where the mate lands — there is a [new-example template](.github/ISSUE_TEMPLATE/new-example.yml) for exactly that. Lines that check out as legal and end in a real mate get added as examples with credit. Bug reports from real renders are just as welcome; attach the config JSON and the frame that looks wrong.
+
 When you re-render after a fix, change the filename: `my-trap-v2.mp4`, not the same name again. Players and chat apps cache video by name, and "I fixed it" followed by the old cached file wastes everyone's time. We learned that one the annoying way.
 
 ## How it works, briefly
 
 `src/core/engine.ts` feeds your SAN list to chess.js and resolves each move to squares, captures, castling rook movement, en passant, promotion, check and mate. Pieces keep an identity based on their starting square, so animation follows the same knight across the whole line. `src/core/timeline.ts` turns the resolved game into seconds: intro, fast opening, trap card, slow key moves, mate banner, end card. It also answers "where is this piece at time t", with the rule that a move only affects a piece after the move starts. `src/video/ChessEdit.tsx` draws everything with Remotion: board, glyphs, badges, arrows, camera zooms, cards. `scripts/cli.ts` ties it together and `scripts/sfx.ts` synthesizes the move sounds.
 
-The split matters if you want to change behavior. Pacing questions go to the timeline. "Is this move legal" questions go to the engine. Anything visual goes to the video component. Tests live in `tests/` and run with `npm test`; they cover the five example lines, castling, en passant, promotion, captured-piece fade-out, and the first-frame regression.
+The split matters if you want to change behavior. Pacing questions go to the timeline. "Is this move legal" questions go to the engine. Anything visual goes to the video component. Tests live in `tests/` and run with `npm test`; they cover the six example lines, castling, en passant, promotion, captured-piece fade-out, and the first-frame regression.
 
 ## Troubleshooting
 

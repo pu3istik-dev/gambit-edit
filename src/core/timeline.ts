@@ -2,7 +2,7 @@ import type {GameConfig, Timing} from './types';
 import {DEFAULT_TIMING} from './types';
 import type {PieceDef, ResolvedGame, ResolvedMove} from './engine';
 
-export type TimedMove = ResolvedMove & {at: number; dur: number};
+export type TimedMove = ResolvedMove & {at: number; dur: number; slowMo: boolean};
 
 export type Timeline = {
   intro: {start: number; end: number};
@@ -29,11 +29,14 @@ export const buildTimeline = (config: GameConfig, game: ResolvedGame): Timeline 
       trapCard = {start: cursor, end: cursor + timing.trapCard, atMove: trapAt};
       cursor += timing.trapCard;
     }
-    const slow = move.key || (trapAt !== undefined && move.index >= trapAt);
+    const slowMo = Boolean(move.spec.slowMo);
+    const slow = slowMo || move.key || (trapAt !== undefined && move.index >= trapAt);
     const at = cursor;
-    const dur = slow ? timing.keyMoveDur : timing.openingMoveDur;
-    cursor += slow ? timing.keyStep : timing.openingStep;
-    return {...move, at, dur};
+    // Slow-mo mating flight: ~2.7x a key move in the air, then a held beat
+    // on the landed piece before the mate banner takes over.
+    const dur = slowMo ? timing.keyMoveDur * 2.7 : slow ? timing.keyMoveDur : timing.openingMoveDur;
+    cursor += slowMo ? dur + 0.72 : slow ? timing.keyStep : timing.openingStep;
+    return {...move, at, dur, slowMo};
   });
   // Trap card configured past the last move: still show it before the end card.
   if (trapAt !== undefined && !trapCard) {
@@ -102,7 +105,16 @@ export const pieceStateAt = (
   for (const move of moves) {
     for (const leg of move.legs) {
       if (leg.pieceId !== piece.id || t < move.at) continue;
-      const k = easeInOut(clamp01((t - move.at) / move.dur));
+      const raw = clamp01((t - move.at) / move.dur);
+      // Slow-mo flight: glide to 88% of the way, freeze in the air for a
+      // beat, then slam the last stretch onto the square.
+      const k = move.slowMo
+        ? raw < 0.72
+          ? easeInOut(raw / 0.72) * 0.88
+          : raw < 0.86
+            ? 0.88
+            : 0.88 + easeIn((raw - 0.86) / 0.14) * 0.12
+        : easeInOut(raw);
       const a = squareXY(leg.from, orientation);
       const b = squareXY(leg.to, orientation);
       x = a.x + (b.x - a.x) * k;
