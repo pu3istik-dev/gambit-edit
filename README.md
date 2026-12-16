@@ -151,7 +151,7 @@ Légal Trap, 13 plies, mate with `7. Nd5#`. The short version of the Northern id
 
 Blackburne Shilling Gambit, 14 plies, Black mates with `7... Nf3#`. White grabs the pawn on e5, then the rook on f7, and the knight that looked like it was hanging delivers mate. This one is set up as a 9:16 edit from Black's side of the board (`"orientation": "black"`), with no trap card in the middle: the title chip and the badges carry the story. Watch the finished video: [examples/blackburne-shilling-gambit.mp4](examples/blackburne-shilling-gambit.mp4) (720×1280 preview at 60 fps). The track in that video is CHASHKAKEFIRA — "MONTAGEM FAVELA", provided by NoCopyrightSounds (https://ncs.io/montagemfavela, @nocopyrightsounds #ncs).
 
-Budapest Gambit, 16 plies, Black mates with `8... Nd3#`. The Kieninger trap: White grabs the bishop on b4 and the knight mates a king boxed in by its own pieces. This is the `slowMo` reference — 9:16 from Black's side, no trap card, and the mating knight freezes in the air before it lands.
+Budapest Gambit, 16 plies, Black mates with `8... Nd3#`. The Kieninger trap: White grabs the bishop on b4 and the knight mates a king boxed in by its own pieces. This is the `slowMo` reference — 9:16 from Black's side, no trap card, and the mating knight freezes in the air before it lands. Watch the finished video: [examples/budapest-gambit.mp4](examples/budapest-gambit.mp4) (720×1280 preview at 60 fps). The track in that video is Emin Nilsen & Kamran747 — "BANDIDO FUNK", provided by NoCopyrightSounds (https://ncs.io/bandidofunk, @nocopyrightsounds #ncs).
 
 Render any of them the same way:
 
