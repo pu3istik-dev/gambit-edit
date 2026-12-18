@@ -8,6 +8,8 @@ export type Timeline = {
   intro: {start: number; end: number};
   moves: TimedMove[];
   trapCard?: {start: number; end: number; atMove: number};
+  /** B/W interlude on the mating piece, right before the mating move. */
+  mateEdit?: {start: number; end: number; atMove: number};
   mate?: {start: number; end: number};
   endCard: {start: number; end: number};
   duration: number;
@@ -22,12 +24,23 @@ export type Timeline = {
 export const buildTimeline = (config: GameConfig, game: ResolvedGame): Timeline => {
   const timing: Timing = {...DEFAULT_TIMING, ...config.timing};
   const trapAt = config.trapCard?.atMove;
+  // Mate edit interlude: only when the line really ends in checkmate, and
+  // always glued to the mating move itself (one move before mate = the
+  // blunder has just landed, the mating piece gets its moment).
+  const mateEditDur = config.mateEdit
+    ? Math.min(9, Math.max(2, (typeof config.mateEdit === 'object' ? config.mateEdit.duration : undefined) ?? 6.5))
+    : 0;
   let cursor = timing.intro;
   let trapCard: Timeline['trapCard'];
+  let mateEdit: Timeline['mateEdit'];
   const moves: TimedMove[] = game.moves.map((move) => {
     if (trapAt !== undefined && move.index === trapAt) {
       trapCard = {start: cursor, end: cursor + timing.trapCard, atMove: trapAt};
       cursor += timing.trapCard;
+    }
+    if (mateEditDur > 0 && game.isCheckmate && move.index === game.moves.length - 1 && move.index > 0) {
+      mateEdit = {start: cursor, end: cursor + mateEditDur, atMove: move.index};
+      cursor += mateEditDur;
     }
     const slowMo = Boolean(move.spec.slowMo);
     const slow = slowMo || move.key || (trapAt !== undefined && move.index >= trapAt);
@@ -53,6 +66,7 @@ export const buildTimeline = (config: GameConfig, game: ResolvedGame): Timeline 
     intro: {start: 0, end: timing.intro},
     moves,
     trapCard,
+    mateEdit,
     mate,
     endCard,
     duration: endCard.end,

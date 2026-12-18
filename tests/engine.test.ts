@@ -14,6 +14,7 @@ const EXAMPLES = [
   'legal-trap.json',
   'blackburne-shilling-gambit.json',
   'budapest-gambit.json',
+  'alien-gambit.json',
 ];
 
 describe('example lines', () => {
@@ -156,6 +157,35 @@ describe('timeline', () => {
     const landed = pieceStateAt(knight, timeline.moves, mate.at + mate.dur, 'black');
     expect(landed.x).toBeCloseTo(squareXY('d3', 'black').x);
     expect(landed.y).toBeCloseTo(squareXY('d3', 'black').y);
+  });
+
+  it('mateEdit interlude sits right before the mating move', () => {
+    const base: GameConfig = {
+      title: 'SIBERIAN TRAP',
+      orientation: 'black',
+      moves: [
+        {san: 'e4'}, {san: 'c5'}, {san: 'd4'}, {san: 'cxd4'}, {san: 'c3'},
+        {san: 'dxc3'}, {san: 'Nxc3'}, {san: 'Nc6'}, {san: 'Nf3'}, {san: 'e6'},
+        {san: 'Bc4'}, {san: 'Qc7'}, {san: 'O-O'}, {san: 'Nf6'}, {san: 'Qe2'},
+        {san: 'Ng4'}, {san: 'h3??'}, {san: 'Nd4!'}, {san: 'Nxd4??'},
+        {san: 'Qh2#', slowMo: true},
+      ],
+    };
+    const plain = buildTimeline(base, resolveGame(base));
+    expect(plain.mateEdit).toBeUndefined();
+    const withEdit = buildTimeline({...base, mateEdit: true}, resolveGame(base));
+    expect(withEdit.mateEdit).toBeDefined();
+    expect(withEdit.mateEdit!.atMove).toBe(19);
+    // Interlude ends exactly where the mating move starts, and every
+    // earlier move keeps its timing.
+    expect(withEdit.moves[19].at).toBeCloseTo(withEdit.mateEdit!.end);
+    expect(withEdit.moves[18].at).toBeCloseTo(plain.moves[18].at);
+    expect(withEdit.duration - plain.duration).toBeCloseTo(6.5);
+    const custom = buildTimeline({...base, mateEdit: {duration: 2}}, resolveGame(base));
+    expect(custom.duration - plain.duration).toBeCloseTo(2);
+    // No mate, no interlude: an opening edit must not grow one.
+    const opening: GameConfig = {title: 'T', mateEdit: true, moves: [{san: 'e4'}, {san: 'e5'}]};
+    expect(buildTimeline(opening, resolveGame(opening)).mateEdit).toBeUndefined();
   });
 
   it('black orientation flips coordinates', () => {

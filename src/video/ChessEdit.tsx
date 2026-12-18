@@ -271,6 +271,442 @@ const squareColor = (kind: BadgeKind): string => {
   }
 };
 
+const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+
+/**
+ * Mate edit interlude: the mating piece gets a black-and-white phonk
+ * moment one move before mate. The camera dollies continuously onto the
+ * piece on the board and the scene grows around it — the board dissolves
+ * into a CHECKMATE text wall, giant clock ring, floating mini boards and
+ * a perspective chess floor, no frame simply appearing. Inside, the edit
+ * cuts on every beat (~0.46s at 130 BPM): hero shot, inverted black-on-
+ * white, offset queen, clock extreme close-up, floor shot, queen cropped
+ * huge — something changes constantly, and every shot keeps moving.
+ * The exit pulls back the same way it came in: the scene recedes, colour
+ * returns, and the board piece is exactly where the hero glyph was, so
+ * the slow-mo mate continues the same shot. Style reference is the
+ * user's B/W edit; scenes are drawn, not copied.
+ */
+const MateEditOverlay: React.FC<{
+  t: number;
+  start: number;
+  end: number;
+  width: number;
+  height: number;
+  glyph: string;
+  notation: string;
+  darkPiece: boolean;
+  heroImage?: string;
+  heroBeatBpm?: number;
+}> = ({t, start, end, width, height, glyph, notation, darkPiece, heroImage, heroBeatBpm}) => {
+  const dur = end - start;
+  const local = t - start;
+  if (local < -0.05 || local > dur + 0.05) return null;
+
+  // Phases: continuous dolly-in, beat-cut montage, pull-back out.
+  const entry = Math.min(1.4, dur * 0.22);
+  const shotDur = heroBeatBpm ? 60 / heroBeatBpm : 0.4615; // one beat
+  const nShots = Math.max(4, Math.round((dur - entry - 1.0) / shotDur));
+  const exitStart = entry + nShots * shotDur;
+  const inEntry = local < entry;
+  const inExit = local >= exitStart;
+  const shot = inEntry ? -1 : Math.min(nShots - 1, Math.floor((local - entry) / shotDur));
+  const sp = inEntry || inExit ? 0 : ((local - entry) / shotDur) % 1; // progress inside the shot
+  const mode = inEntry || inExit ? 0 : shot % 6;
+
+  const entryK = easeInOut(prog(local, 0, entry));
+  const exitK = easeInOut(prog(local, exitStart, dur));
+  // Scene cover: grows around the piece during the dolly, recedes on exit.
+  const cover = entryK * (1 - exitK);
+  if (cover <= 0.005 && !inEntry) return null;
+
+  const beat = (local / shotDur) % 1;
+  // Glitch only as an accent on the montage cuts, never on entry/exit.
+  const glitch = inEntry || inExit ? 0 : clamp01(1 - sp / 0.16) * 0.9;
+  const seed = Math.floor(t * 18);
+  const jitterX = glitch * (rand(seed * 3.7) - 0.5) * width * 0.04;
+  const jitterY = glitch * (rand(seed * 9.1) - 0.5) * height * 0.01;
+  const flash = !inEntry && !inExit && shot % 3 === 0 ? clamp01(1 - sp / 0.12) * 0.32 : 0;
+  const invert = mode === 1;
+
+  // Per-shot layout. Every shot also zooms/pans inside itself, so no
+  // frame sits still even between cuts.
+  const zoomIn = shot % 2 === 0;
+  const shotZoom = inEntry || inExit ? 1 : lerp(zoomIn ? 0.9 : 1.14, zoomIn ? 1.14 : 0.9, easeInOut(sp));
+  const layouts = [
+    {queen: 1.12, qx: 0, qy: 0, clock: 1.0, clockO: 1, wall: 1, wallO: 1, floor: 0.42, boards: 1, word: 1},
+    {queen: 1.3, qx: 0, qy: -0.02, clock: 0.85, clockO: 0.8, wall: 1.25, wallO: 1.2, floor: 0.3, boards: 0.8, word: 1.15},
+    {queen: 0.95, qx: -0.23, qy: 0.03, clock: 1.25, clockO: 0.9, wall: 1.5, wallO: 1.35, floor: 0.36, boards: 1.25, word: 1.3},
+    {queen: 0.78, qx: 0, qy: 0.06, clock: 1.9, clockO: 1, wall: 0.8, wallO: 0.6, floor: 0.24, boards: 0.65, word: 0.9},
+    {queen: 1.02, qx: 0.14, qy: -0.07, clock: 0.7, clockO: 0.55, wall: 1.1, wallO: 0.9, floor: 0.62, boards: 1.7, word: 1.05},
+    {queen: 1.95, qx: 0.1, qy: 0.1, clock: 1.45, clockO: 0.85, wall: 1.7, wallO: 1.2, floor: 0.3, boards: 0.9, word: 1.55},
+  ];
+  const L = layouts[mode];
+  const words = ['ONE MOVE', 'NO ESCAPE', 'CHECKMATE', notation.replace('#', ''), 'NO ESCAPE', 'CHECKMATE'];
+  const word = inEntry ? 'ONE MOVE' : words[shot % words.length];
+
+  // Hero glyph: crossfades with the board piece at matched size on entry
+  // (camera dolly ends at ~3.3x, board glyph ~0.53 of overlay font), grows
+  // into the scene, shrinks back to board size on exit.
+  const heroIn = prog(local, entry * 0.55, entry);
+  const heroOut = 1 - prog(local, dur - 0.55, dur - 0.05);
+  const queenScale = inEntry
+    ? lerp(0.53, layouts[0].queen, easeInOut(heroIn))
+    : inExit
+      ? lerp(layouts[0].queen, 0.49, exitK)
+      : L.queen * shotZoom * (1 + Math.exp(-beat * 5) * 0.035);
+  const queenX = (inEntry || inExit ? 0 : L.qx * width + (zoomIn ? 1 : -1) * (sp - 0.5) * width * 0.03) + jitterX;
+  // The board camera clamp keeps the piece below centre until the dolly
+  // is deep; the hero glyph rides the same offset so the crossfade lands
+  // on the board piece, not beside it.
+  const queenY =
+    (inEntry
+      ? (1 - easeInOut(heroIn)) * height * 0.075
+      : inExit
+        ? exitK * height * 0.023
+        : L.qy * height) +
+    Math.sin(local * 2.4) * height * 0.007 +
+    jitterY;
+  const queenRot = Math.sin(local * 1.9) * 2.4 + glitch * (rand(seed * 5.3) - 0.5) * 6;
+  const queenOpacity = Math.min(heroIn, heroOut);
+
+  const cx = width / 2;
+  const cy = height * 0.42;
+  const clockSize = width * 0.94 * (inEntry ? lerp(0.55, 1, entryK) : inExit ? lerp(1, 0.6, exitK) : L.clock * lerp(0.96, 1.05, sp));
+  const checker = 'repeating-conic-gradient(#EDEDED 0% 25%, #0B0B0B 0% 50%)';
+  const miniBoards = [
+    {x: 0.04, y: 0.13, s: 0.17, r: -13, ph: 0},
+    {x: 0.8, y: 0.1, s: 0.14, r: 11, ph: 1.7},
+    {x: 0.03, y: 0.62, s: 0.15, r: 8, ph: 3.1},
+    {x: 0.79, y: 0.6, s: 0.19, r: -9, ph: 4.4},
+  ];
+  const boardShift = inEntry || inExit ? 0 : (shot % 3 - 1) * 0.05;
+  const sceneScale = inExit ? 1 - exitK * 0.22 : 1;
+  const showStamp = !inEntry && !inExit && shot % 3 === 2;
+
+  return (
+    <AbsoluteFill style={{background: `rgba(0,0,0,${cover * 0.96})`, overflow: 'hidden', zIndex: 60}}>
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          opacity: cover,
+          // Black backdrop inverts to a true white flash shot.
+          background: invert ? '#000' : 'transparent',
+          transform: `translate(${jitterX}px, ${jitterY}px) scale(${sceneScale})`,
+          filter: invert ? 'invert(1)' : undefined,
+        }}
+      >
+        {/* CHECKMATE text wall, scrolling fast, size/tilt swap per shot */}
+        <div style={{position: 'absolute', inset: '-6% -10%', transform: `rotate(${mode % 2 ? -2.2 : 1.4}deg)`}}>
+          {Array.from({length: 22}, (_, i) => {
+            const dir = i % 2 ? -1 : 1;
+            const off = (((i * 149 + dir * local * 130) % 300) + 300) % 300 - 300;
+            return (
+              <div
+                key={i}
+                style={{
+                  position: 'absolute',
+                  top: (i * height) / 22 - height * 0.012,
+                  left: off,
+                  whiteSpace: 'nowrap',
+                  fontFamily: FONT,
+                  fontSize: width * 0.054 * (inEntry || inExit ? 1 : L.wall),
+                  fontWeight: 900,
+                  letterSpacing: '0.14em',
+                  color: `rgba(255,255,255,${(i % 3 === 0 ? 0.34 : 0.15) * (inEntry || inExit ? 1 : L.wallO)})`,
+                }}
+              >
+                {'CHECKMATE '.repeat(5)}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* perspective chess floor, rushing toward camera */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '-35%',
+            bottom: -height * 0.02,
+            width: '170%',
+            height: height * (inEntry || inExit ? 0.42 : L.floor),
+            backgroundImage: checker,
+            backgroundSize: `${width * 0.14}px ${width * 0.14}px`,
+            backgroundPosition: `0 ${(local * width * 0.35) % (width * 0.28)}px`,
+            transform: 'perspective(620px) rotateX(64deg)',
+            transformOrigin: '50% 100%',
+            opacity: 0.92,
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 30%)',
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 30%)',
+          }}
+        />
+
+        {/* floating mini boards, repositioned every shot */}
+        {miniBoards.map((b, i) => {
+          const s = b.s * (inEntry || inExit ? 1 : L.boards);
+          return (
+            <div
+              key={i}
+              style={{
+                position: 'absolute',
+                left: (b.x + boardShift * (i % 2 ? -1 : 1)) * width,
+                top: b.y * height + Math.sin(local * 2.6 + b.ph) * height * 0.016,
+                width: s * width,
+                height: s * width,
+                backgroundImage: checker,
+                backgroundSize: `${(s * width) / 4}px ${(s * width) / 4}px`,
+                border: '3px solid rgba(255,255,255,0.85)',
+                boxShadow: '0 24px 60px rgba(0,0,0,0.85)',
+                transform: `rotate(${b.r + Math.sin(local * 1.9 + b.ph) * 6 + (inEntry || inExit ? 0 : (sp - 0.5) * 10)}deg)`,
+                opacity: 0.9,
+              }}
+            />
+          );
+        })}
+
+        {/* giant clock ring */}
+        <div
+          style={{
+            position: 'absolute',
+            left: cx - clockSize / 2,
+            top: cy - clockSize / 2,
+            width: clockSize,
+            height: clockSize,
+            borderRadius: '50%',
+            border: `${Math.max(6, width * 0.009)}px solid rgba(255,255,255,0.8)`,
+            boxShadow: '0 0 90px rgba(255,255,255,0.22), inset 0 0 90px rgba(0,0,0,0.9)',
+            background: 'radial-gradient(circle, rgba(20,20,20,0.55) 0%, rgba(0,0,0,0.88) 78%)',
+            opacity: inEntry || inExit ? 1 : L.clockO,
+            transform: `rotate(${Math.sin(local * 0.9) * 2.5 + (inEntry || inExit ? 0 : (sp - 0.5) * 6)}deg)`,
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              inset: clockSize * 0.055,
+              borderRadius: '50%',
+              border: '2px solid rgba(255,255,255,0.35)',
+            }}
+          />
+          {ROMAN.map((r, i) => {
+            const ang = (i / 12) * Math.PI * 2;
+            const rad = clockSize * 0.415;
+            return (
+              <span
+                key={r}
+                style={{
+                  position: 'absolute',
+                  left: clockSize / 2 + Math.sin(ang) * rad,
+                  top: clockSize / 2 - Math.cos(ang) * rad,
+                  transform: 'translate(-50%, -50%)',
+                  fontFamily: 'Georgia, "Times New Roman", serif',
+                  fontSize: width * 0.045 * (clockSize / (width * 0.94)),
+                  fontWeight: 700,
+                  color: 'rgba(255,255,255,0.92)',
+                  textShadow: '0 2px 14px rgba(0,0,0,0.9)',
+                }}
+              >
+                {r}
+              </span>
+            );
+          })}
+          {/* hands sweeping fast */}
+          <div
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              width: width * 0.008,
+              height: clockSize * 0.36,
+              background: 'rgba(255,255,255,0.9)',
+              transformOrigin: '50% 0%',
+              transform: `translateX(-50%) rotate(${180 + local * 420}deg)`,
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              width: width * 0.013,
+              height: clockSize * 0.25,
+              background: 'rgba(255,255,255,0.75)',
+              transformOrigin: '50% 0%',
+              transform: `translateX(-50%) rotate(${180 + local * 74}deg)`,
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              width: width * 0.032,
+              height: width * 0.032,
+              borderRadius: '50%',
+              background: '#fff',
+              transform: 'translate(-50%, -50%)',
+            }}
+          />
+        </div>
+
+        {/* hero piece, glitch ghosts either side */}
+        {[-1, 0, 1].map((side) => (
+          <div
+            key={side}
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: cy - width * 0.34,
+              textAlign: 'center',
+              fontFamily: PIECE_FONT,
+              fontSize: width * 0.68,
+              lineHeight: 1,
+              color: side === 0 ? (darkPiece ? '#050505' : '#FAFAFC') : 'rgba(255,255,255,0.4)',
+              WebkitTextStroke:
+                side === 0
+                  ? `${Math.max(3, width * 0.004)}px ${darkPiece ? '#FFFFFF' : '#0A0A0A'}`
+                  : '2px rgba(255,255,255,0.5)',
+              textShadow:
+                side === 0
+                  ? '0 30px 80px rgba(0,0,0,0.95), 0 0 70px rgba(255,255,255,0.5), 0 0 26px rgba(255,255,255,0.75)'
+                  : 'none',
+              opacity: queenOpacity * (side === 0 ? 1 : 0.18 + glitch * 0.6),
+              transform: `translate(${queenX + side * (width * 0.012 + glitch * width * 0.035)}px, ${queenY}px) rotate(${queenRot}deg) scale(${queenScale})`,
+              transformOrigin: '50% 55%',
+            }}
+          >
+            {glyph}
+          </div>
+        ))}
+
+        {/* word, swapping on every cut */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: height * 0.055,
+            textAlign: 'center',
+            opacity: inEntry ? prog(local, entry * 0.7, entry) : inExit ? 1 - exitK : 1,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: FONT,
+              fontSize: width * 0.082 * (inEntry || inExit ? 1 : L.word * lerp(0.94, 1.08, sp)),
+              fontWeight: 900,
+              letterSpacing: '0.18em',
+              color: 'transparent',
+              WebkitTextStroke: `${Math.max(2, width * 0.0028)}px rgba(255,255,255,0.92)`,
+              textShadow: '0 0 34px rgba(255,255,255,0.35)',
+              transform: `translateX(${jitterX * 1.6}px) rotate(${inEntry || inExit ? 0 : (shot % 2 ? -1.6 : 1.6)}deg)`,
+              display: 'inline-block',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {word}
+          </span>
+        </div>
+
+        {/* notation stamp, slamming in on some cuts */}
+        {showStamp && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: height * 0.115,
+              display: 'flex',
+              justifyContent: 'center',
+            }}
+          >
+            <span
+              style={{
+                fontFamily: FONT,
+                fontSize: width * 0.075,
+                fontWeight: 900,
+                letterSpacing: '0.04em',
+                color: '#000',
+                background: '#fff',
+                padding: `${height * 0.008}px ${width * 0.045}px`,
+                transform: `rotate(${shot % 2 ? 2.5 : -2.5}deg) scale(${lerp(1.35, 1, easeOut(prog(sp, 0, 0.35)))})`,
+                boxShadow: '0 18px 50px rgba(0,0,0,0.85)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {notation}
+            </span>
+          </div>
+        )}
+
+        {/* witty-alien space layer: stars, Earth, UFO, small alien and
+            the hero head swaying side to side on the beat */}
+        {heroImage && heroBeatBpm && !inEntry && !inExit && (
+          <>
+            {Array.from({length: 90}, (_, i) => (
+              <div key={i} style={{position:'absolute', left: rand(i*3.3)*width, top: rand(i*7.1)*height*0.85, width: 2+rand(i*5)*4, height: 2+rand(i*5)*4, borderRadius:'50%', background:'#fff', opacity: 0.35+0.65*Math.abs(Math.sin(local*2+i))}} />
+            ))}
+            {/* Earth */}
+            <div style={{position:'absolute', right: width*0.05, top: height*0.09, width: width*0.24, height: width*0.24, borderRadius:'50%', background:'radial-gradient(circle at 35% 32%, #9fd8ff 0%, #2f7fe0 38%, #123a7a 72%, #061a3d 100%)', boxShadow:'0 0 70px rgba(80,160,255,0.75), inset -18px -14px 40px rgba(0,0,0,0.75)', transform:`translateY(${Math.sin(local*0.9)*10}px)`}}>
+              <div style={{position:'absolute', left:'18%', top:'30%', width:'34%', height:'22%', borderRadius:'50%', background:'rgba(70,200,120,0.85)', transform:'rotate(-18deg)'}} />
+              <div style={{position:'absolute', left:'52%', top:'58%', width:'28%', height:'18%', borderRadius:'50%', background:'rgba(70,200,120,0.8)', transform:'rotate(14deg)'}} />
+            </div>
+            {/* UFO drifting across */}
+            <div style={{position:'absolute', left: width*(((local*0.14)%1.3)-0.15), top: height*0.2+Math.sin(local*2.2)*14, width: width*0.3, height: width*0.1, transform:`rotate(${Math.sin(local*2.2)*7}deg)`}}>
+              <div style={{position:'absolute', left:'30%', top:0, width:'40%', height:'55%', borderRadius:'50% 50% 0 0', background:'rgba(170,255,200,0.9)', boxShadow:'0 0 34px rgba(57,255,106,0.9)'}} />
+              <div style={{position:'absolute', left:0, bottom:0, width:'100%', height:'48%', borderRadius:'50%', background:'linear-gradient(180deg,#d8dee8,#5a6474)', boxShadow:'0 10px 34px rgba(0,0,0,0.8)'}} />
+              {[0.18,0.42,0.66].map((x,i)=>(<div key={i} style={{position:'absolute', left:`${x*100}%`, bottom:'12%', width:12, height:12, borderRadius:'50%', background: Math.floor(local*4+i)%2?'#39FF6A':'#FFE14D', boxShadow:'0 0 18px #39FF6A'}} />))}
+            </div>
+            {/* small alien */}
+            <div style={{position:'absolute', left: width*0.05, bottom: height*0.17, width: width*0.2, height: width*0.26, transform:`translateY(${Math.sin(local*(Math.PI*2/shotDur))*8}px) rotate(${Math.sin(local*(Math.PI*2/shotDur))*5}deg)`}}>
+              <div style={{position:'absolute', left:'8%', top:0, width:'84%', height:'72%', borderRadius:'50% 50% 46% 46%', background:'radial-gradient(circle at 38% 30%, #c9ffd2, #57c96e 60%, #1e6b34)', boxShadow:'0 0 44px rgba(57,255,106,0.65)'}} />
+              <div style={{position:'absolute', left:'16%', top:'34%', width:'24%', height:'13%', borderRadius:'50%', background:'#06130a', transform:'rotate(24deg)'}} />
+              <div style={{position:'absolute', right:'16%', top:'34%', width:'24%', height:'13%', borderRadius:'50%', background:'#06130a', transform:'rotate(-24deg)'}} />
+              <div style={{position:'absolute', left:'32%', bottom:0, width:'36%', height:'34%', borderRadius:'40% 40% 0 0', background:'#123d22'}} />
+            </div>
+            {/* hero head swaying on the beat, witty-alien style */}
+            <img src={heroImage} style={{position:'absolute', left: width*0.3, top: height*0.3, width: width*0.52, height: width*0.52, borderRadius:'50%', objectFit:'cover', border:`${Math.max(4,width*0.006)}px solid #39FF6A`, boxShadow:'0 0 90px rgba(57,255,106,0.85), 0 24px 60px rgba(0,0,0,0.9)', transformOrigin:'50% 88%', transform:`rotate(${Math.sin(local*(Math.PI*2/shotDur))*9}deg) translateY(${Math.abs(Math.sin(local*(Math.PI/shotDur)))*-14}px) scale(${1+Math.exp(-beat*5)*0.045})`, opacity:0.97}} />
+            {/* bracket subtitle, own words */}
+            <div style={{position:'absolute', left:0, right:0, bottom: height*0.055, textAlign:'center'}}>
+              <span style={{fontFamily:FONT, fontSize: width*0.04, fontWeight:800, color:'#39FF6A', background:'rgba(0,0,0,0.72)', padding:'8px 20px', letterSpacing:'0.03em'}}>
+                {['[witty is alien]','[and he sacs on f7]','[coming from the universe]','[mate on g6]'][shot%4]}
+              </span>
+            </div>
+          </>
+        )}
+
+        {/* glitch slices on cuts */}
+        {glitch > 0.04 &&
+          Array.from({length: 8}, (_, i) => (
+            <div
+              key={i}
+              style={{
+                position: 'absolute',
+                left: (rand(seed + i * 13.7) - 0.5) * width * 0.3,
+                top: rand(seed * 1.3 + i * 7.9) * height,
+                width: width * (0.5 + rand(seed + i * 3.1) * 0.6),
+                height: 3 + rand(seed + i * 5.7) * height * 0.014,
+                background: i % 2 ? '#fff' : '#000',
+                opacity: glitch * 0.75,
+                mixBlendMode: 'difference',
+              }}
+            />
+          ))}
+      </div>
+      {flash > 0.01 && <AbsoluteFill style={{background: '#fff', opacity: flash}} />}
+      <AbsoluteFill
+        style={{
+          background: 'radial-gradient(ellipse 92% 92% at 50% 50%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.8) 100%)',
+          pointerEvents: 'none',
+          opacity: cover,
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
 export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
   const frame = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
@@ -311,6 +747,20 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
         blur: 0,
         rot: 0,
       });
+    }
+    if (timeline.mateEdit) {
+      // Continuous dolly onto the mating piece: pan to it, push in over
+      // the interlude's entry while the B/W scene grows around it, hold
+      // the close-up behind the montage, ease back a touch on exit, then
+      // the slow-mo mate key pulls back as the piece flies. No jump cuts.
+      const mateMove = timeline.moves[timeline.mateEdit.atMove];
+      const from = squareXY(mateMove.from, orientation);
+      const dur = timeline.mateEdit.end - timeline.mateEdit.start;
+      const entry = Math.min(1.4, dur * 0.22);
+      keys.push({t: timeline.mateEdit.start, scale: 1.6, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
+      keys.push({t: timeline.mateEdit.start + entry, scale: 3.3, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
+      keys.push({t: timeline.mateEdit.end - 1.0, scale: 3.25, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
+      keys.push({t: timeline.mateEdit.end, scale: 3.0, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
     }
     if (timeline.trapCard) {
       // Glide to centre behind the card, gentle tilt, then the next move
@@ -392,10 +842,42 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
     fps,
     config: {damping: 14, stiffness: 140, mass: 0.9},
   });
+  // Board drains to black-and-white as the mate edit interlude hits and
+  // colour slams back for the mating move itself.
+  const mateEditCover = timeline.mateEdit
+    ? easeInOut(
+        prog(
+          t,
+          timeline.mateEdit.start,
+          timeline.mateEdit.start + Math.min(1.4, (timeline.mateEdit.end - timeline.mateEdit.start) * 0.22),
+        ),
+      ) *
+      (1 -
+        easeInOut(
+          prog(
+            t,
+            timeline.mateEdit.start +
+              Math.min(1.4, (timeline.mateEdit.end - timeline.mateEdit.start) * 0.22) +
+              Math.max(
+                4,
+                Math.round(
+                  (timeline.mateEdit.end -
+                    timeline.mateEdit.start -
+                    Math.min(1.4, (timeline.mateEdit.end - timeline.mateEdit.start) * 0.22) -
+                    1.0) /
+                    0.4615,
+                ),
+              ) *
+                0.4615,
+            timeline.mateEdit.end,
+          ),
+        ))
+    : 0;
   const chrome =
     clamp01(easeOut(prog(t, timeline.intro.end - 0.1, timeline.intro.end + 0.5))) *
     (1 - clamp01(trapIn) * (1 - trapOut)) *
-    (1 - clamp01(endIn));
+    (1 - clamp01(endIn)) *
+    (1 - mateEditCover);
 
   const titleWords = config.title.split(' ');
   const titleAccent = titleWords.length > 1 ? titleWords[titleWords.length - 1] : '';
@@ -446,7 +928,10 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
           height: boardW,
           transform: `translate(${tx}px, ${ty}px) scale(${cam.scale + punch}) rotate(${cam.rot}deg)`,
           transformOrigin: `${cam.fx * sq}px ${cam.fy * sq}px`,
-          filter: cam.blur > 0.2 ? `blur(${Math.min(cam.blur, 7)}px) brightness(0.82)` : undefined,
+          filter:
+            cam.blur > 0.2 || mateEditCover > 0.01
+              ? `blur(${Math.min(cam.blur, 7)}px) brightness(${0.82 + mateEditCover * 0.1}) grayscale(${mateEditCover}) contrast(${1 + mateEditCover * 0.25})`
+              : undefined,
           boxShadow: '0 40px 120px rgba(0,0,0,0.8)',
         }}
       >
@@ -717,6 +1202,26 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
         </div>
       )}
 
+      {/* mate edit interlude: B/W hero shot of the mating piece */}
+      {timeline.mateEdit &&
+        (() => {
+          const mateMove = timeline.moves[timeline.mateEdit.atMove];
+          return (
+            <MateEditOverlay
+              t={t}
+              start={timeline.mateEdit.start}
+              end={timeline.mateEdit.end}
+              width={width}
+              height={height}
+              glyph={GLYPH[mateMove.piece]}
+              notation={mateMove.displaySan}
+              darkPiece={mateMove.color === 'b'}
+              heroImage={config.heroImage}
+              heroBeatBpm={config.heroBeatBpm}
+            />
+          );
+        })()}
+
       {/* intro card */}
       {introOut < 1 && (
         <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', opacity: 1 - introOut, transform: `scale(${1 + introOut * 0.12})`}}>
@@ -727,7 +1232,22 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
               transform: `translateY(${(1 - spring({frame: frame - 0.05 * fps, fps, config: {damping: 13, stiffness: 130, mass: 0.9}})) * 60}px)`,
             }}
           >
-            <div style={{fontFamily: PIECE_FONT, fontSize: width * 0.14, lineHeight: 0.9, color: '#37D67A', textShadow: '0 0 44px rgba(55,214,122,0.65)'}}>♟</div>
+            {config.heroImage ? (
+              <img
+                src={config.heroImage}
+                style={{
+                  width: width * 0.34,
+                  height: width * 0.34,
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: `${Math.max(4, width * 0.006)}px solid ${theme.accent}`,
+                  boxShadow: `0 0 80px ${theme.accent}aa, 0 24px 60px rgba(0,0,0,0.85)`,
+                  marginBottom: 34,
+                }}
+              />
+            ) : (
+              <div style={{fontFamily: PIECE_FONT, fontSize: width * 0.14, lineHeight: 0.9, color: '#37D67A', textShadow: '0 0 44px rgba(55,214,122,0.65)'}}>♟</div>
+            )}
             <div style={{fontSize: width * 0.096, fontWeight: 900, color: '#fff', lineHeight: 1.02, textShadow: '0 8px 40px rgba(0,0,0,0.8)'}}>
               {config.title}
             </div>

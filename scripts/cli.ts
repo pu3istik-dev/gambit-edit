@@ -19,6 +19,13 @@ const positional = () => args.slice(1).filter((a) => !a.startsWith('--') && !arg
 
 const loadConfig = (path: string): GameConfig => {
   const config = JSON.parse(readFileSync(path, 'utf8')) as GameConfig;
+  if (config.heroImage && !config.heroImage.startsWith('data:')) {
+    const imgPath = existsSync(config.heroImage) ? config.heroImage : resolve(dirname(path), config.heroImage);
+    if (!existsSync(imgPath)) throw new Error(`heroImage not found: ${config.heroImage}`);
+    const ext = imgPath.split('.').pop()?.toLowerCase();
+    const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    config.heroImage = `data:${mime};base64,${readFileSync(imgPath).toString('base64')}`;
+  }
   if (!config.title || !Array.isArray(config.moves) || config.moves.length === 0) {
     throw new Error(`${path}: config needs a "title" and a non-empty "moves" array`);
   }

@@ -1,0 +1,158 @@
+{
+  "format": "9:16",
+  "heroBeatBpm": 91,
+  "hook": "KNIGHT SACRIFICE ON f7",
+  "mateEdit": {
+    "duration": 7.0
+  },
+  "moves": [
+    {
+      "badge": "book",
+      "san": "e4"
+    },
+    {
+      "badge": "book",
+      "label": "Caro-Kann",
+      "san": "c6"
+    },
+    {
+      "badge": "book",
+      "san": "d4"
+    },
+    {
+      "badge": "book",
+      "san": "d5"
+    },
+    {
+      "badge": "book",
+      "san": "Nc3"
+    },
+    {
+      "badge": "excellent",
+      "san": "dxe4"
+    },
+    {
+      "badge": "excellent",
+      "san": "Nxe4"
+    },
+    {
+      "badge": "book",
+      "san": "Nf6"
+    },
+    {
+      "arrow": {
+        "color": "#39FF6A",
+        "dashed": true,
+        "from": "g5",
+        "to": "f7"
+      },
+      "badge": "best",
+      "highlight": [
+        "f7"
+      ],
+      "label": "Alien Gambit",
+      "san": "Ng5"
+    },
+    {
+      "badge": "?",
+      "label": "Kick it?",
+      "san": "h6"
+    },
+    {
+      "arrow": {
+        "color": "#39FF6A",
+        "from": "g5",
+        "to": "f7"
+      },
+      "key": true,
+      "label": "Knight sac",
+      "san": "Nxf7!!"
+    },
+    {
+      "badge": "excellent",
+      "label": "Forced",
+      "san": "Kxf7"
+    },
+    {
+      "badge": "excellent",
+      "san": "Nf3"
+    },
+    {
+      "badge": "book",
+      "san": "Nbd7"
+    },
+    {
+      "badge": "excellent",
+      "key": true,
+      "label": "Check",
+      "san": "Bc4+"
+    },
+    {
+      "badge": "excellent",
+      "san": "Ke8"
+    },
+    {
+      "badge": "best",
+      "san": "O-O"
+    },
+    {
+      "badge": "book",
+      "san": "Nb6"
+    },
+    {
+      "badge": "best",
+      "highlight": [
+        "g6"
+      ],
+      "label": "Aims g6",
+      "san": "Bd3"
+    },
+    {
+      "badge": "?",
+      "label": "The pin",
+      "san": "Bg4"
+    },
+    {
+      "badge": "excellent",
+      "highlight": [
+        "g6",
+        "d1"
+      ],
+      "key": true,
+      "label": "Ignore pin",
+      "san": "Ne5"
+    },
+    {
+      "key": true,
+      "label": "Greedy",
+      "san": "Bxd1??"
+    },
+    {
+      "arrow": {
+        "color": "#39FF6A",
+        "from": "d3",
+        "to": "g6"
+      },
+      "key": true,
+      "san": "Bg6#",
+      "slowMo": true
+    }
+  ],
+  "orientation": "white",
+  "theme": {
+    "accent": "#39FF6A",
+    "bg": "#050807",
+    "brilliant": "#39FF6A"
+  },
+  "timing": {
+    "endCard": 2.2,
+    "intro": 2.2,
+    "keyMoveDur": 0.8,
+    "keyStep": 1.4,
+    "mateHold": 1.8,
+    "openingMoveDur": 0.5,
+    "openingStep": 0.68,
+    "trapCard": 0.9
+  },
+  "title": "ALIEN GAMBIT"
+}

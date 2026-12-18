@@ -133,13 +133,17 @@ Per-move fields:
 
 `key: true` forces slow pacing and a camera push-in for a move that does not carry a `!!`, `??` or `#` badge. Use it for a quiet move the whole trap hangs on. Do not use it everywhere; if everything is slow, nothing is.
 
+`mateEdit: true` gives the mating piece a black-and-white phonk interlude one move before mate: the camera dollies continuously onto the piece while the board dissolves around it into a CHECKMATE text wall, a giant clock ring, floating mini boards and a perspective chess floor; inside, the edit cuts on every beat — hero shot, inverted black-on-white, offset piece, clock close-up, floor shot, piece cropped huge — and the exit pulls back the same way, colour returning as the board piece reappears exactly where the hero glyph was. It only fires when the line really ends in checkmate. Default length is 6.5 seconds — this is a scene, not a sting — and `mateEdit: {"duration": 5}` retimes it. Pair it with `slowMo` on the mate and the finish carries the whole video; the Siberian Trap edit is built exactly that way. Music under the interlude is your job in the mix: muffle it, duck it, let it breathe, then let the mate land.
+
+`heroImage` is an optional path to your own picture (relative to the config file): it shows round in the intro and flashes inside the mateEdit montage. `heroBeatBpm` sets the beat the hero image sways to in there, head tilting side to side over a space backdrop with stars, Earth, a passing UFO and bracket subtitles. Both are bring-your-own: no picture ships with the examples, and the edit works without one — the Alien Gambit config below keeps the beat and leaves the picture to you.
+
 `slowMo: true` is for the mating move. The piece flies about 2.7 times longer than a key move, freezes in the air just before the landing square, then slams down with a bigger glow, impact ring and camera punch. The Budapest example ends this way: the knight hangs over d3 for a beat before the smothered mate lands. One move per video, maybe. Two slow-mo moves in a row would feel like the player is buffering.
 
 `arrow` draws an arrow while the move plays, starting slightly before the piece moves so the eye arrives first. Threat arrows work best dashed and red, the move you are about to play solid. `highlight` tints squares under the same timing; the f7 square in the Northern example glows while the bishop aims at it, two moves before the sacrifice. That kind of foreshadowing is most of what makes these edits watchable, so spend a minute on arrows and highlights instead of leaving them empty.
 
 ## Examples in the repo
 
-Six lines ship with the project, all verified by the test suite to be legal and to end in actual checkmate:
+Seven lines ship with the project, all verified by the test suite to be legal and to end in actual checkmate:
 
 Northern Gambit into the Légal mate, 19 plies. The original edit, and the reference for how badges, arrows and the trap card are supposed to feel.
 
@@ -153,6 +157,8 @@ Blackburne Shilling Gambit, 14 plies, Black mates with `7... Nf3#`. White grabs 
 
 Budapest Gambit, 16 plies, Black mates with `8... Nd3#`. The Kieninger trap: White grabs the bishop on b4 and the knight mates a king boxed in by its own pieces. This is the `slowMo` reference — 9:16 from Black's side, no trap card, and the mating knight freezes in the air before it lands. Watch the finished video: [examples/videos/budapest-gambit.mp4](examples/videos/budapest-gambit.mp4) (720×1280 preview at 60 fps). The track in that video is Emin Nilsen & Kamran747 — "BANDIDO FUNK", provided by NoCopyrightSounds (https://ncs.io/bandidofunk, @nocopyrightsounds #ncs).
 
+Alien Gambit, 23 plies, White mates with `12. Bg6#`. A Caro-Kann trap: `5... h6` kicks the knight and the knight answers `6. Nxf7!!`; Black grabs the queen on d1 and the bishop mates on g6. This is the `mateEdit` reference — 9:16 from White's side, a seven-second black-and-white scene on the bishop before the mate, `slowMo` on `Bg6#`, green accent. Watch the finished video: [examples/videos/alien-gambit.mp4](examples/videos/alien-gambit.mp4) (720×1280 preview at 60 fps). Honest note on that preview's track: it is a phonk cut the author brought himself and we do not know its artist or licence, unlike the NoCopyrightSounds credits above — bring your own track for your render, and do not repost that preview's audio as if it were cleared.
+
 Render any of them the same way:
 
 ```bash
@@ -161,6 +167,7 @@ npm run render -- --game examples/englund-gambit.json --out out/englund.mp4
 npm run render -- --game examples/legal-trap.json --out out/legal.mp4
 npm run render -- --game examples/blackburne-shilling-gambit.json --out out/blackburne.mp4
 npm run render -- --game examples/budapest-gambit.json --out out/budapest.mp4
+npm run render -- --game examples/alien-gambit.json --out out/alien.mp4
 ```
 
 ## Adding your own gambit
@@ -193,7 +200,7 @@ When you re-render after a fix, change the filename: `my-trap-v2.mp4`, not the s
 
 `src/core/engine.ts` feeds your SAN list to chess.js and resolves each move to squares, captures, castling rook movement, en passant, promotion, check and mate. Pieces keep an identity based on their starting square, so animation follows the same knight across the whole line. `src/core/timeline.ts` turns the resolved game into seconds: intro, fast opening, trap card, slow key moves, mate banner, end card. It also answers "where is this piece at time t", with the rule that a move only affects a piece after the move starts. `src/video/ChessEdit.tsx` draws everything with Remotion: board, glyphs, badges, arrows, camera zooms, cards. `scripts/cli.ts` ties it together and `scripts/sfx.ts` synthesizes the move sounds.
 
-The split matters if you want to change behavior. Pacing questions go to the timeline. "Is this move legal" questions go to the engine. Anything visual goes to the video component. Tests live in `tests/` and run with `npm test`; they cover the six example lines, castling, en passant, promotion, captured-piece fade-out, and the first-frame regression.
+The split matters if you want to change behavior. Pacing questions go to the timeline. "Is this move legal" questions go to the engine. Anything visual goes to the video component. Tests live in `tests/` and run with `npm test`; they cover the seven example lines, castling, en passant, promotion, captured-piece fade-out, and the first-frame regression.
 
 ## Troubleshooting
 

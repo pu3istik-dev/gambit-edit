@@ -69,6 +69,19 @@ export type GameConfig = {
     /** Index into `moves`: the card is shown right before this move. */
     atMove: number;
   };
+  /** Black-and-white phonk interlude on the mating piece, inserted right
+   *  before the final mating move: hard zoom, CHECKMATE text wall, clock
+   *  ring, floating mini boards, glitch and flash, then back to colour
+   *  for the mate itself. Only fires when the line ends in checkmate.
+   *  `true` uses the default 6.5s; pass `{duration}` to retime it. */
+  mateEdit?: boolean | {duration?: number};
+  /** Optional hero image (path to a local file, inlined by the CLI):
+   *  shown round in the intro and flashing inside the mateEdit montage. */
+  heroImage?: string;
+  /** Beat (BPM) the hero image sways to inside mateEdit, witty-alien
+   *  style: head tilts side to side on the beat over a space backdrop
+   *  (stars, Earth, a passing UFO, bracket subtitles). */
+  heroBeatBpm?: number;
   endCard?: {
     title?: string;
     /** Defaults to the last few plies of the line. */
