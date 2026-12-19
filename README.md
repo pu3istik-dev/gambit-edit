@@ -11,6 +11,8 @@ The repo is built to be handed to a coding agent. You give Claude Code or Codex 
 
 Frames above are from the Northern Gambit edit this project grew out of: 19 moves, 32.5 seconds, 1080×1350 at 60 fps. The line ends in the Légal mate, which is why there are two `!!` badges in a row near the end.
 
+The edits are not made for the repo shelf. Eight of them are up on TikTok now, posted one by one as the tool grew, and people do watch this format: the Alien Gambit edit ([watch it](https://www.tiktok.com/t/ZT5byxwga/)) had 5,112 views, 149 likes and 43 saves in its first eight and a half hours, checked on 19 December 2026 at about 11:12. That is more than the previous six videos in the series had picked up between them the morning before. Chess traps cut to about twenty seconds, with a badge on every move and the mate slowed down, are a thing people actually stop for — which is the whole reason the pacing rules in this repo look the way they do.
+
 ## Quick start
 
 You need Node 20 or newer. ffmpeg is optional but recommended: without it you get a silent video, with it you get move sounds and music mixing.
