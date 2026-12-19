@@ -297,8 +297,11 @@ const MateEditOverlay: React.FC<{
   notation: string;
   darkPiece: boolean;
   heroImage?: string;
+  heroAntennaeImage?: string;
   heroBeatBpm?: number;
-}> = ({t, start, end, width, height, glyph, notation, darkPiece, heroImage, heroBeatBpm}) => {
+  minimal?: boolean;
+  livingHead?: boolean;
+}> = ({t, start, end, width, height, glyph, notation, darkPiece, heroImage, heroAntennaeImage, heroBeatBpm, minimal, livingHead}) => {
   const dur = end - start;
   const local = t - start;
   if (local < -0.05 || local > dur + 0.05) return null;
@@ -321,6 +324,67 @@ const MateEditOverlay: React.FC<{
   if (cover <= 0.005 && !inEntry) return null;
 
   const beat = (local / shotDur) % 1;
+  if (minimal) {
+    // Minimal witty-alien scene: dark space, swaying hero head, almost
+    // nothing else. No wall, no clock, no floor, no glitch cuts.
+    const fadeIn = prog(local, 0, 0.7);
+    const fadeOut = 1 - prog(local, dur - 0.6, dur);
+    const op = Math.min(fadeIn, fadeOut);
+    const sway = Math.sin(local * (Math.PI * 2 / shotDur));
+    const subs = ['[witty is alien]', '[la-dum, ga-dum]', '[mate on g6]'];
+    const sub = subs[Math.min(subs.length - 1, Math.floor(local / (shotDur * 4)))];
+    return (
+      <AbsoluteFill style={{background: `rgba(2,6,4,${op * 0.97})`, overflow: 'hidden', zIndex: 60}}>
+        <div style={{position: 'absolute', inset: 0, opacity: op}}>
+          {Array.from({length: 70}, (_, i) => (
+            <div key={i} style={{position: 'absolute', left: rand(i * 3.3) * width, top: rand(i * 7.1) * height * 0.9, width: 2 + rand(i * 5) * 3, height: 2 + rand(i * 5) * 3, borderRadius: '50%', background: '#fff', opacity: 0.25 + 0.55 * Math.abs(Math.sin(local * 1.6 + i))}} />
+          ))}
+          <div style={{position: 'absolute', right: width * 0.07, top: height * 0.08, width: width * 0.17, height: width * 0.17, borderRadius: '50%', background: 'radial-gradient(circle at 35% 32%, #9fd8ff 0%, #2f7fe0 38%, #123a7a 72%, #061a3d 100%)', boxShadow: '0 0 50px rgba(80,160,255,0.55), inset -14px -10px 30px rgba(0,0,0,0.75)', transform: `translateY(${Math.sin(local * 0.8) * 8}px)`, opacity: 0.9}} />
+          {heroImage && livingHead ? (() => {
+            // Living head: cut-out head (no round photo), non-rigid motion.
+            // Tilt pivots at the neck, squash-stretch pulses on the beat,
+            // an SVG displacement field bends the surface, antennae spring
+            // with a phase lag, eyelids blink. Nothing rotates as a photo.
+            const phase = local * (Math.PI / shotDur); // tilt period: 2 beats
+            const tilt = Math.sin(phase) * 8;
+            const lag = Math.sin(phase - 0.85);
+            const pulse = Math.exp(-beat * 4);
+            const bob = -Math.abs(Math.sin(phase)) * height * 0.008;
+            const wobble = 5 + 8 * (0.5 + 0.5 * Math.sin(phase * 2 - 0.6));
+            const blinkCycle = local % 2.34;
+            const blink = blinkCycle < 0.15 ? Math.sin((blinkCycle / 0.15) * Math.PI) : 0;
+            const neckFade = 'linear-gradient(to bottom, black 87%, transparent 99%)';
+            return (
+              <div style={{position: 'absolute', left: '50%', top: height * 0.115, width: width * 0.63, aspectRatio: '640 / 995', transformOrigin: '50% 94%', transform: `translateX(-50%) translateY(${bob}px) rotate(${tilt}deg) skewX(${lag * 1.9}deg) scale(${1 + pulse * 0.026}, ${1 - pulse * 0.032})`}}>
+                <svg width="0" height="0" style={{position: 'absolute'}}>
+                  <defs>
+                    <filter id="heroWobble" x="-8%" y="-8%" width="116%" height="116%">
+                      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.019" numOctaves="2" seed="7" result="n" />
+                      <feDisplacementMap in="SourceGraphic" in2="n" scale={wobble} />
+                    </filter>
+                  </defs>
+                </svg>
+                <img src={heroImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', filter: 'url(#heroWobble) drop-shadow(0 18px 34px rgba(0,0,0,0.85)) drop-shadow(0 0 46px rgba(57,255,106,0.35))', WebkitMaskImage: neckFade, maskImage: neckFade}} />
+                {heroAntennaeImage && (
+                  <img src={heroAntennaeImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', transformOrigin: '50% 23%', transform: `rotate(${lag * 4.6}deg) scaleY(${1 + Math.sin(phase * 2 - 1.2) * 0.022})`, filter: 'drop-shadow(0 0 12px rgba(57,255,106,0.45))'}} />
+                )}
+                {blink > 0.02 && [31.6, 51.9].map((eyeLeft) => (
+                  <div key={eyeLeft} style={{position: 'absolute', left: `${eyeLeft}%`, top: '40.4%', width: '13.4%', height: '3.6%', borderRadius: '50%', background: 'radial-gradient(ellipse at 50% 35%, #46a86b 0%, #2c7a4a 70%, #1f5c37 100%)', opacity: blink * 0.94, transform: `scaleY(${0.2 + blink * 0.8})`}} />
+                ))}
+              </div>
+            );
+          })() : heroImage && (
+            <img src={heroImage} style={{position: 'absolute', left: width * 0.22, top: height * 0.24, width: width * 0.56, height: width * 0.56, borderRadius: '50%', objectFit: 'cover', border: `${Math.max(4, width * 0.006)}px solid #39FF6A`, boxShadow: '0 0 90px rgba(57,255,106,0.7), 0 24px 60px rgba(0,0,0,0.9)', transformOrigin: '50% 88%', transform: `rotate(${sway * 9}deg) translateY(${Math.abs(Math.sin(local * (Math.PI / shotDur))) * -14}px) scale(${1 + Math.exp(-beat * 5) * 0.04})`}} />
+          )}
+          <div style={{position: 'absolute', left: 0, right: 0, top: height * (livingHead ? 0.665 : 0.62), textAlign: 'center', fontFamily: PIECE_FONT, fontSize: width * 0.2, lineHeight: 1, color: darkPiece ? '#050505' : '#FAFAFC', WebkitTextStroke: `${Math.max(2, width * 0.003)}px ${darkPiece ? '#FFFFFF' : '#0A0A0A'}`, textShadow: '0 0 40px rgba(57,255,106,0.55)', opacity: 0.95, transform: `translateY(${Math.sin(local * 2.2) * 8}px)`}}>{glyph}</div>
+          <div style={{position: 'absolute', left: 0, right: 0, bottom: height * 0.09, textAlign: 'center'}}>
+            <span style={{fontFamily: FONT, fontSize: width * 0.04, fontWeight: 800, color: '#39FF6A', background: 'rgba(0,0,0,0.72)', padding: '8px 20px', letterSpacing: '0.03em'}}>{sub}</span>
+          </div>
+        </div>
+      </AbsoluteFill>
+    );
+  }
+
   // Glitch only as an accent on the montage cuts, never on entry/exit.
   const glitch = inEntry || inExit ? 0 : clamp01(1 - sp / 0.16) * 0.9;
   const seed = Math.floor(t * 18);
@@ -1217,7 +1281,10 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
               notation={mateMove.displaySan}
               darkPiece={mateMove.color === 'b'}
               heroImage={config.heroImage}
+              heroAntennaeImage={config.heroAntennaeImage}
               heroBeatBpm={config.heroBeatBpm}
+              minimal={typeof config.mateEdit === 'object' ? config.mateEdit.minimal : undefined}
+              livingHead={typeof config.mateEdit === 'object' ? config.mateEdit.livingHead : undefined}
             />
           );
         })()}
@@ -1232,7 +1299,12 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
               transform: `translateY(${(1 - spring({frame: frame - 0.05 * fps, fps, config: {damping: 13, stiffness: 130, mass: 0.9}})) * 60}px)`,
             }}
           >
-            {config.heroImage ? (
+            {config.heroImage && typeof config.mateEdit === 'object' && config.mateEdit.livingHead ? (
+              <div style={{position: 'relative', width: width * 0.3, aspectRatio: '640 / 995', margin: '0 auto 10px'}}>
+                <img src={config.heroImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', filter: `drop-shadow(0 0 44px ${theme.accent}88)`, WebkitMaskImage: 'linear-gradient(to bottom, black 87%, transparent 99%)', maskImage: 'linear-gradient(to bottom, black 87%, transparent 99%)'}} />
+                {config.heroAntennaeImage && <img src={config.heroAntennaeImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%'}} />}
+              </div>
+            ) : config.heroImage ? (
               <img
                 src={config.heroImage}
                 style={{
