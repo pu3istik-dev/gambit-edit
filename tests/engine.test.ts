@@ -188,6 +188,20 @@ describe('timeline', () => {
     expect(buildTimeline(opening, resolveGame(opening)).mateEdit).toBeUndefined();
   });
 
+  it('mateEdit atMove + resultBanner cover a resignation finish', () => {
+    const game: GameConfig = {
+      title: 'GOTHAMCHESS',
+      mateEdit: {duration: 6.64, minimal: true, atMove: 3},
+      resultBanner: '1-0',
+      moves: [{san: 'e4'}, {san: 'e5'}, {san: 'Nf3'}, {san: 'Nc6', slowMo: true}],
+    };
+    const timeline = buildTimeline(game, resolveGame(game));
+    expect(timeline.mateEdit!.atMove).toBe(3);
+    expect(timeline.moves[3].at).toBeCloseTo(timeline.mateEdit!.end);
+    expect(timeline.mate).toBeDefined();
+    expect(timeline.mate!.start).toBeGreaterThan(timeline.moves[3].at);
+  });
+
   it('black orientation flips coordinates', () => {
     expect(squareXY('a1', 'white')).toEqual({x: 0, y: 7});
     expect(squareXY('a1', 'black')).toEqual({x: 7, y: 0});

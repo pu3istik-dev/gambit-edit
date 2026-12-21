@@ -7,4 +7,6 @@ The JSON configs live one level up in `examples/` — those are what you hand to
 - `alien-gambit.mp4` — Alien Gambit, mate `12. Bg6#` after the `6. Nxf7!!` knight sacrifice, with the black-and-white `mateEdit` scene before the mate. Track: a phonk cut the author brought himself; artist and licence unknown, so unlike the NoCopyrightSounds tracks above this one is not cleared for reposting — bring your own music.
 - `alien-gambit-forget.mp4` — Alien Gambit again, same mate `12. Bg6#`, second cut: the minimal `mateEdit` scene — the cut-out alien head itself swaying on the beat in space, no montage. Track: Pogo — "Forget", taken from a screen recording the author made; the licence is not ours, so this preview is not cleared for reposting — bring your own music.
 
+- `gothamchess-last-game.mp4` — breakdown of GothamChess's last chess.com bullet game of 20 December 2026, 63 plies, White wins after `32. Rh1` by resignation (the CHECKMATE banner in the video is the author's choice; there is no mate on the board). Track: Pogo — "Forget", taken from a screen recording the author made; the licence is not ours, so this preview is not cleared for reposting — bring your own music.
+
 The music itself is not part of this repo beyond these preview videos. If you post your own edit with one of these tracks, keep the credit.

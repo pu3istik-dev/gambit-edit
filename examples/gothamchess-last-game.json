@@ -1,0 +1,378 @@
+{
+ "format": "9:16",
+ "title": "GOTHAMCHESS",
+ "introTitle": "GOTHAMCHESS'S LAST GAME",
+ "hook": "chess.com Bullet 3 min • 20.12.26",
+ "orientation": "white",
+ "heroAspect": "740 / 807",
+ "heroBlink": false,
+ "heroBeatBpm": 108,
+ "heroIntroWidth": 0.54,
+ "heroSceneWidth": 0.88,
+ "heroSceneShift": -38,
+ "mateEdit": {
+  "duration": 5.8,
+  "minimal": true,
+  "livingHead": true,
+  "atMove": 62,
+  "subtitles": [
+   "[gothamchess]",
+   "[la-dum, ga-dum]",
+   "[rook incoming]"
+  ],
+  "bright": true,
+  "orbitPiece": true,
+  "brilliantMarks": true,
+  "preScene": {
+   "pullback": 0.8,
+   "hold": 2.0,
+   "push": 1.0
+  },
+  "suspense": true,
+  "smoothEntry": true
+ },
+ "resultBanner": "CHECKMATE",
+ "endCard": {
+  "title": "CHECKMATE",
+  "line": "GothamChess 2939\nonly_strong_moves 2931"
+ },
+ "theme": {
+  "accent": "#A6E22E",
+  "bg": "#070807",
+  "brilliant": "#A6E22E"
+ },
+ "timing": {
+  "intro": 4.4,
+  "openingStep": 0.8080185185185201,
+  "openingMoveDur": 0.58,
+  "keyStep": 1.2,
+  "keyMoveDur": 0.5,
+  "trapCard": 0.9,
+  "mateHold": 0.45,
+  "endCard": 0.3
+ },
+ "moves": [
+  {
+   "san": "Na3",
+   "badge": "?",
+   "label": "Dubious"
+  },
+  {
+   "san": "Nh6",
+   "badge": "??",
+   "label": "What?!"
+  },
+  {
+   "san": "c3",
+   "badge": "book"
+  },
+  {
+   "san": "c6",
+   "badge": "book"
+  },
+  {
+   "san": "d4",
+   "badge": "book"
+  },
+  {
+   "san": "Nf5",
+   "badge": "?",
+   "label": "Again?"
+  },
+  {
+   "san": "e4",
+   "badge": "!",
+   "label": "Center!",
+   "key": true
+  },
+  {
+   "san": "Nd6",
+   "badge": "excellent"
+  },
+  {
+   "san": "e5",
+   "badge": "best",
+   "label": "Space"
+  },
+  {
+   "san": "Nf5",
+   "badge": "excellent"
+  },
+  {
+   "san": "g4",
+   "badge": "best",
+   "label": "Kick"
+  },
+  {
+   "san": "Nh6",
+   "badge": "excellent"
+  },
+  {
+   "san": "f4",
+   "badge": "best"
+  },
+  {
+   "san": "d6",
+   "badge": "?",
+   "label": "Dubious"
+  },
+  {
+   "san": "h3",
+   "badge": "!",
+   "label": "Prophylaxis",
+   "key": true
+  },
+  {
+   "san": "g6",
+   "badge": "book"
+  },
+  {
+   "san": "Nf3",
+   "badge": "book"
+  },
+  {
+   "san": "Bg7",
+   "badge": "book"
+  },
+  {
+   "san": "Be3",
+   "badge": "excellent"
+  },
+  {
+   "san": "O-O",
+   "badge": "best"
+  },
+  {
+   "san": "f5",
+   "badge": "best",
+   "label": "Attack"
+  },
+  {
+   "san": "f6",
+   "badge": "?",
+   "label": "Weakens"
+  },
+  {
+   "san": "Qd2",
+   "badge": "excellent"
+  },
+  {
+   "san": "Nf7",
+   "badge": "excellent"
+  },
+  {
+   "san": "e6",
+   "badge": "best",
+   "label": "Wedge",
+   "key": true,
+   "arrow": {
+    "from": "e5",
+    "to": "e6",
+    "color": "#A6E22E",
+    "dashed": true
+   },
+   "highlight": [
+    "f7"
+   ]
+  },
+  {
+   "san": "Ng5",
+   "badge": "excellent"
+  },
+  {
+   "san": "Bg2",
+   "badge": "best"
+  },
+  {
+   "san": "Ne4",
+   "badge": "excellent",
+   "label": "Outpost"
+  },
+  {
+   "san": "Qc2",
+   "badge": "excellent"
+  },
+  {
+   "san": "d5",
+   "badge": "best"
+  },
+  {
+   "san": "O-O",
+   "badge": "best"
+  },
+  {
+   "san": "Kh8",
+   "badge": "excellent"
+  },
+  {
+   "san": "Nd2",
+   "badge": "?",
+   "label": "Dubious"
+  },
+  {
+   "san": "Nxd2",
+   "badge": "?",
+   "label": "Dubious"
+  },
+  {
+   "san": "Qxd2",
+   "badge": "excellent"
+  },
+  {
+   "san": "Na6",
+   "badge": "excellent"
+  },
+  {
+   "san": "Rae1",
+   "badge": "best"
+  },
+  {
+   "san": "Nc7",
+   "badge": "excellent"
+  },
+  {
+   "san": "Nc2",
+   "badge": "best"
+  },
+  {
+   "san": "Ne8",
+   "badge": "excellent"
+  },
+  {
+   "san": "h4",
+   "badge": "best",
+   "label": "h-pawn go"
+  },
+  {
+   "san": "Nd6",
+   "badge": "excellent"
+  },
+  {
+   "san": "h5",
+   "badge": "best",
+   "highlight": [
+    "h6",
+    "g7"
+   ]
+  },
+  {
+   "san": "gxf5",
+   "badge": "?",
+   "label": "Opens h-file"
+  },
+  {
+   "san": "h6",
+   "badge": "best",
+   "label": "Prying"
+  },
+  {
+   "san": "fxg4",
+   "badge": "excellent"
+  },
+  {
+   "san": "hxg7+",
+   "badge": "excellent",
+   "label": "Open!",
+   "key": true,
+   "arrow": {
+    "from": "h6",
+    "to": "g7",
+    "color": "#A6E22E"
+   }
+  },
+  {
+   "san": "Kxg7",
+   "badge": "excellent",
+   "label": "Forced"
+  },
+  {
+   "san": "Bh6+",
+   "badge": "excellent",
+   "label": "Check",
+   "key": true
+  },
+  {
+   "san": "Kh8",
+   "badge": "excellent"
+  },
+  {
+   "san": "Bxf8",
+   "badge": "excellent",
+   "label": "Exchange",
+   "key": true
+  },
+  {
+   "san": "Qxf8",
+   "badge": "excellent"
+  },
+  {
+   "san": "Qf4",
+   "badge": "best"
+  },
+  {
+   "san": "Qg7",
+   "badge": "excellent"
+  },
+  {
+   "san": "Ne3",
+   "badge": "best"
+  },
+  {
+   "san": "h5",
+   "badge": "excellent"
+  },
+  {
+   "san": "Nf5",
+   "badge": "best",
+   "label": "Knight in",
+   "key": true,
+   "arrow": {
+    "from": "e3",
+    "to": "f5",
+    "color": "#A6E22E",
+    "dashed": true
+   },
+   "highlight": [
+    "g7",
+    "h6"
+   ]
+  },
+  {
+   "san": "Nxf5",
+   "badge": "excellent"
+  },
+  {
+   "san": "Qxf5",
+   "badge": "excellent"
+  },
+  {
+   "san": "Qh6",
+   "badge": "excellent"
+  },
+  {
+   "san": "Kf2",
+   "badge": "best"
+  },
+  {
+   "san": "b6",
+   "badge": "excellent"
+  },
+  {
+   "san": "Rh1",
+   "badge": "#",
+   "label": "Checkmate",
+   "key": true,
+   "slowMo": true,
+   "arrow": {
+    "from": "f1",
+    "to": "h1",
+    "color": "#A6E22E"
+   }
+  }
+ ],
+ "wideBoard": true,
+ "heroBeatOffset": 0.4,
+ "bigBadges": true,
+ "activeZoom": true,
+ "keepFinalBoard": true
+}

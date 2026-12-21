@@ -49,22 +49,24 @@ const Badge: React.FC<{
   frame: number;
   fps: number;
   theme: Theme;
-}> = ({kind, x, y, sq, boardW, showAt, frame, fps, theme}) => {
+  big?: boolean;
+}> = ({kind, x, y, sq, boardW, showAt, frame, fps, theme, big}) => {
   const pop = spring({frame: frame - showAt * fps, fps, config: {damping: 7.5, stiffness: 320, mass: 0.6}});
   if (pop <= 0.01) return null;
   const color = badgeColor(kind, theme);
-  const size = sq * 0.46;
+  const size = sq * (big ? 0.64 : 0.46);
   return (
     <div
       style={{
         position: 'absolute',
-        left: Math.min((x + 0.68) * sq, boardW - size - 6),
+        left: Math.min((x + (big ? 0.58 : 0.68)) * sq, boardW - size - 6),
         top: Math.max((y - 0.02) * sq - size * 0.55, 6),
         width: size,
         height: size,
         borderRadius: '50%',
         background: color,
-        boxShadow: `0 0 ${sq * 0.2}px ${color}, 0 6px 18px rgba(0,0,0,0.45)`,
+        border: big ? `${Math.max(3, sq * 0.035)}px solid #fff` : undefined,
+        boxShadow: `0 0 ${sq * (big ? 0.34 : 0.2)}px ${color}, 0 6px 18px rgba(0,0,0,0.55)`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -299,9 +301,21 @@ const MateEditOverlay: React.FC<{
   heroImage?: string;
   heroAntennaeImage?: string;
   heroBeatBpm?: number;
+  heroBeatOffset?: number;
   minimal?: boolean;
   livingHead?: boolean;
-}> = ({t, start, end, width, height, glyph, notation, darkPiece, heroImage, heroAntennaeImage, heroBeatBpm, minimal, livingHead}) => {
+  bright?: boolean;
+  orbitPiece?: boolean;
+  brilliantMarks?: boolean;
+  sharpEntry?: boolean;
+  smoothEntry?: boolean;
+  subtitles?: string[];
+  accent?: string;
+  heroAspect?: string;
+  heroBlink?: false | {eyes: number[]; top: number; width: number; height: number; color: string};
+  heroSceneWidth?: number;
+  heroSceneShift?: number;
+}> = ({t, start, end, width, height, glyph, notation, darkPiece, heroImage, heroAntennaeImage, heroBeatBpm, heroBeatOffset, minimal, livingHead, bright, orbitPiece, brilliantMarks, sharpEntry, smoothEntry, subtitles, accent = '#39FF6A', heroAspect, heroBlink, heroSceneWidth, heroSceneShift}) => {
   const dur = end - start;
   const local = t - start;
   if (local < -0.05 || local > dur + 0.05) return null;
@@ -323,29 +337,48 @@ const MateEditOverlay: React.FC<{
   const cover = entryK * (1 - exitK);
   if (cover <= 0.005 && !inEntry) return null;
 
-  const beat = (local / shotDur) % 1;
+  const beatLocal = local - (heroBeatOffset ?? 0);
+  const beat = ((beatLocal / shotDur) % 1 + 1) % 1;
   if (minimal) {
     // Minimal witty-alien scene: dark space, swaying hero head, almost
     // nothing else. No wall, no clock, no floor, no glitch cuts.
-    const fadeIn = prog(local, 0, 0.7);
+    const fadeIn = smoothEntry ? easeInOut(prog(local, 0, 0.85)) : prog(local, 0, sharpEntry ? 0.06 : 0.7);
     const fadeOut = 1 - prog(local, dur - 0.6, dur);
     const op = Math.min(fadeIn, fadeOut);
-    const sway = Math.sin(local * (Math.PI * 2 / shotDur));
-    const subs = ['[witty is alien]', '[la-dum, ga-dum]', '[mate on g6]'];
-    const sub = subs[Math.min(subs.length - 1, Math.floor(local / (shotDur * 4)))];
+    const sway = Math.sin(beatLocal * (Math.PI * 2 / shotDur));
+    const subs = subtitles?.length ? subtitles : ['[witty is alien]', '[la-dum, ga-dum]', '[mate on g6]'];
+    const sub = subs[Math.max(0, Math.min(subs.length - 1, Math.floor(beatLocal / (shotDur * 4))))];
     return (
-      <AbsoluteFill style={{background: `rgba(2,6,4,${op * 0.97})`, overflow: 'hidden', zIndex: 60}}>
-        <div style={{position: 'absolute', inset: 0, opacity: op}}>
+      <AbsoluteFill style={{background: bright ? `radial-gradient(circle at 50% 34%, rgba(38,92,52,${op}) 0%, rgba(10,28,34,${op}) 42%, rgba(3,8,12,${op}) 78%)` : `rgba(2,6,4,${op * 0.97})`, overflow: 'hidden', zIndex: 60}}>
+        <div style={{position: 'absolute', inset: 0, opacity: op, transform: smoothEntry ? `scale(${lerp(1.07, 1, easeInOut(prog(local, 0, 0.85)))}) translateY(${lerp(34, 0, easeInOut(prog(local, 0, 0.85)))}px)` : undefined}}>
           {Array.from({length: 70}, (_, i) => (
             <div key={i} style={{position: 'absolute', left: rand(i * 3.3) * width, top: rand(i * 7.1) * height * 0.9, width: 2 + rand(i * 5) * 3, height: 2 + rand(i * 5) * 3, borderRadius: '50%', background: '#fff', opacity: 0.25 + 0.55 * Math.abs(Math.sin(local * 1.6 + i))}} />
           ))}
+          {bright && (<>
+            <div style={{position: 'absolute', left: width * 0.02, top: height * 0.04, width: width * 0.72, height: width * 0.72, borderRadius: '50%', background: `radial-gradient(circle, ${accent}55 0%, ${accent}18 38%, transparent 68%)`, filter: 'blur(6px)', transform: `scale(${1 + Math.exp(-beat * 3) * 0.07})`}} />
+            <div style={{position: 'absolute', right: -width * 0.18, top: height * 0.3, width: width * 0.66, height: width * 0.66, borderRadius: '50%', background: 'radial-gradient(circle, rgba(64,160,255,0.34) 0%, rgba(64,160,255,0.1) 42%, transparent 70%)', filter: 'blur(8px)'}} />
+            <div style={{position: 'absolute', left: -width * 0.12, bottom: height * 0.02, width: width * 0.58, height: width * 0.58, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,92,180,0.22) 0%, transparent 66%)', filter: 'blur(10px)'}} />
+            {[0.44, 0.56, 0.68].map((r, i) => (
+              <div key={r} style={{position: 'absolute', left: width * (0.52 - r / 2), top: height * 0.36 - width * r * 0.21, width: width * r, height: width * r * 0.42, borderRadius: '50%', border: `${2 + i}px ${i === 1 ? 'dashed' : 'solid'} ${i === 1 ? 'rgba(120,220,255,0.5)' : accent + '66'}`, transform: `rotate(${-8 + i * 5 + Math.sin(local * 0.7 + i) * 2}deg)`, boxShadow: `0 0 24px ${accent}33, inset 0 0 24px ${accent}22`}} />
+            ))}
+            {Array.from({length: 90}, (_, i) => {
+              const px = (rand(i * 13.7) * width + local * (14 + rand(i * 3) * 34)) % width;
+              const py = (rand(i * 7.9) * height * 0.92 + Math.sin(local * 1.4 + i) * 16 + height) % height;
+              const sz = 2 + rand(i * 5.1) * 5;
+              return <div key={'p' + i} style={{position: 'absolute', left: px, top: py, width: sz, height: sz, borderRadius: '50%', background: i % 5 === 0 ? '#8fdcff' : i % 7 === 0 ? '#ffb3d9' : '#fff', opacity: 0.35 + 0.6 * Math.abs(Math.sin(local * 2.2 + i * 1.7)), boxShadow: `0 0 ${8 + sz * 2}px ${accent}`}} />;
+            })}
+            {['♞', '♟', '♜', '♝', '♛', '♟'].map((g, i) => (
+              <div key={'g' + i} style={{position: 'absolute', left: width * (0.06 + i * 0.16), top: height * (0.08 + (i % 3) * 0.24) + Math.sin(local * 1.5 + i * 2.1) * 18, fontFamily: PIECE_FONT, fontSize: width * (0.07 + (i % 3) * 0.018), color: i % 2 ? '#dff6ff' : accent, opacity: 0.5, textShadow: `0 0 26px ${accent}, 0 10px 24px rgba(0,0,0,0.7)`, transform: `rotate(${Math.sin(local * 1.1 + i) * 14}deg)`}}>{g}</div>
+            ))}
+            <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.16, background: `linear-gradient(to top, ${accent}30, transparent)`, opacity: 0.8}} />
+          </>)}
           <div style={{position: 'absolute', right: width * 0.07, top: height * 0.08, width: width * 0.17, height: width * 0.17, borderRadius: '50%', background: 'radial-gradient(circle at 35% 32%, #9fd8ff 0%, #2f7fe0 38%, #123a7a 72%, #061a3d 100%)', boxShadow: '0 0 50px rgba(80,160,255,0.55), inset -14px -10px 30px rgba(0,0,0,0.75)', transform: `translateY(${Math.sin(local * 0.8) * 8}px)`, opacity: 0.9}} />
           {heroImage && livingHead ? (() => {
             // Living head: cut-out head (no round photo), non-rigid motion.
             // Tilt pivots at the neck, squash-stretch pulses on the beat,
             // an SVG displacement field bends the surface, antennae spring
             // with a phase lag, eyelids blink. Nothing rotates as a photo.
-            const phase = local * (Math.PI / shotDur); // tilt period: 2 beats
+            const phase = beatLocal * (Math.PI / shotDur); // tilt period: 2 beats, phase-locked to track onsets
             const tilt = Math.sin(phase) * 8;
             const lag = Math.sin(phase - 0.85);
             const pulse = Math.exp(-beat * 4);
@@ -355,7 +388,7 @@ const MateEditOverlay: React.FC<{
             const blink = blinkCycle < 0.15 ? Math.sin((blinkCycle / 0.15) * Math.PI) : 0;
             const neckFade = 'linear-gradient(to bottom, black 87%, transparent 99%)';
             return (
-              <div style={{position: 'absolute', left: '50%', top: height * 0.115, width: width * 0.63, aspectRatio: '640 / 995', transformOrigin: '50% 94%', transform: `translateX(-50%) translateY(${bob}px) rotate(${tilt}deg) skewX(${lag * 1.9}deg) scale(${1 + pulse * 0.026}, ${1 - pulse * 0.032})`}}>
+              <div style={{position: 'absolute', left: '50%', top: height * 0.115, width: width * (heroSceneWidth ?? 0.63), aspectRatio: heroAspect ?? '640 / 995', transformOrigin: '50% 94%', transform: `translateX(${heroSceneShift ?? -50}%) translateY(${bob}px) rotate(${tilt}deg) skewX(${lag * 1.9}deg) scale(${1 + pulse * 0.026}, ${1 - pulse * 0.032})`}}>
                 <svg width="0" height="0" style={{position: 'absolute'}}>
                   <defs>
                     <filter id="heroWobble" x="-8%" y="-8%" width="116%" height="116%">
@@ -364,21 +397,43 @@ const MateEditOverlay: React.FC<{
                     </filter>
                   </defs>
                 </svg>
-                <img src={heroImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', filter: 'url(#heroWobble) drop-shadow(0 18px 34px rgba(0,0,0,0.85)) drop-shadow(0 0 46px rgba(57,255,106,0.35))', WebkitMaskImage: neckFade, maskImage: neckFade}} />
+                <img src={heroImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', filter: 'url(#heroWobble) drop-shadow(0 18px 34px rgba(0,0,0,0.85)) drop-shadow(0 0 46px ${accent}59)', WebkitMaskImage: neckFade, maskImage: neckFade}} />
                 {heroAntennaeImage && (
                   <img src={heroAntennaeImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', transformOrigin: '50% 23%', transform: `rotate(${lag * 4.6}deg) scaleY(${1 + Math.sin(phase * 2 - 1.2) * 0.022})`, filter: 'drop-shadow(0 0 12px rgba(57,255,106,0.45))'}} />
                 )}
-                {blink > 0.02 && [31.6, 51.9].map((eyeLeft) => (
-                  <div key={eyeLeft} style={{position: 'absolute', left: `${eyeLeft}%`, top: '40.4%', width: '13.4%', height: '3.6%', borderRadius: '50%', background: 'radial-gradient(ellipse at 50% 35%, #46a86b 0%, #2c7a4a 70%, #1f5c37 100%)', opacity: blink * 0.94, transform: `scaleY(${0.2 + blink * 0.8})`}} />
+                {blink > 0.02 && heroBlink !== false && (heroBlink?.eyes ?? [31.6, 51.9]).map((eyeLeft) => (
+                  <div key={eyeLeft} style={{position: 'absolute', left: `${eyeLeft}%`, top: `${heroBlink?.top ?? 40.4}%`, width: `${heroBlink?.width ?? 13.4}%`, height: `${heroBlink?.height ?? 3.6}%`, borderRadius: '50%', background: heroBlink?.color ?? 'radial-gradient(ellipse at 50% 35%, #46a86b 0%, #2c7a4a 70%, #1f5c37 100%)', opacity: blink * 0.94, transform: `scaleY(${0.2 + blink * 0.8})`}} />
                 ))}
               </div>
             );
           })() : heroImage && (
             <img src={heroImage} style={{position: 'absolute', left: width * 0.22, top: height * 0.24, width: width * 0.56, height: width * 0.56, borderRadius: '50%', objectFit: 'cover', border: `${Math.max(4, width * 0.006)}px solid #39FF6A`, boxShadow: '0 0 90px rgba(57,255,106,0.7), 0 24px 60px rgba(0,0,0,0.9)', transformOrigin: '50% 88%', transform: `rotate(${sway * 9}deg) translateY(${Math.abs(Math.sin(local * (Math.PI / shotDur))) * -14}px) scale(${1 + Math.exp(-beat * 5) * 0.04})`}} />
           )}
-          <div style={{position: 'absolute', left: 0, right: 0, top: height * (livingHead ? 0.665 : 0.62), textAlign: 'center', fontFamily: PIECE_FONT, fontSize: width * 0.2, lineHeight: 1, color: darkPiece ? '#050505' : '#FAFAFC', WebkitTextStroke: `${Math.max(2, width * 0.003)}px ${darkPiece ? '#FFFFFF' : '#0A0A0A'}`, textShadow: '0 0 40px rgba(57,255,106,0.55)', opacity: 0.95, transform: `translateY(${Math.sin(local * 2.2) * 8}px)`}}>{glyph}</div>
+          {brilliantMarks && Array.from({length: 16}, (_, i) => {
+            const ang = local * (0.55 + (i % 4) * 0.16) + i * (Math.PI * 2 / 16);
+            const rad = width * (0.3 + (i % 3) * 0.09);
+            const mx = width * 0.52 + Math.cos(ang) * rad;
+            const my = height * 0.36 + Math.sin(ang) * rad * 0.62 + Math.sin(local * 2.4 + i * 1.9) * 14;
+            const depth = 0.55 + 0.45 * Math.sin(ang);
+            return (
+              <div key={'bm' + i} style={{position: 'absolute', left: mx, top: my, transform: `translate(-50%,-50%) rotate(${Math.sin(local * 1.7 + i) * 22}deg) scale(${0.7 + depth * 0.65})`, fontFamily: FONT, fontWeight: 900, fontSize: width * (0.055 + (i % 3) * 0.016), color: i % 3 === 0 ? '#8fdcff' : accent, opacity: 0.35 + depth * 0.6, textShadow: `0 0 22px ${accent}, 0 0 44px ${accent}88, 0 8px 20px rgba(0,0,0,0.8)`, zIndex: 4}}>!!</div>
+            );
+          })}
+          {orbitPiece && Array.from({length: 9}, (_, k) => {
+            const lag = k * 0.055;
+            const ang = (local - lag) * (Math.PI * 2 / (shotDur * 4)) - Math.PI / 2;
+            const depth = 0.5 + 0.5 * Math.sin(ang);
+            const ox = width * 0.52 + Math.cos(ang) * width * 0.37;
+            const oy = height * 0.36 + Math.sin(ang) * height * 0.145;
+            const os = (0.62 + depth * 0.62) * (1 - k * 0.055);
+            return (
+              <div key={'orbit' + k} style={{position: 'absolute', left: ox, top: oy, transform: `translate(-50%,-50%) rotate(${Math.cos(ang) * 16}deg) scale(${os})`, fontFamily: PIECE_FONT, fontSize: width * 0.17, lineHeight: 1, color: '#FAFAFC', WebkitTextStroke: `${Math.max(2, width * 0.003)}px #0A0A0A`, textShadow: `0 0 ${k === 0 ? 54 : 26}px ${accent}, 0 14px 30px rgba(0,0,0,0.75)`, opacity: k === 0 ? 1 : 0.34 * (1 - k / 9), zIndex: 5}}>{glyph}</div>
+            );
+          })}
+          {!orbitPiece && (
+          <div style={{position: 'absolute', left: 0, right: 0, top: height * (livingHead ? 0.665 : 0.62), textAlign: 'center', fontFamily: PIECE_FONT, fontSize: width * 0.2, lineHeight: 1, color: darkPiece ? '#050505' : '#FAFAFC', WebkitTextStroke: `${Math.max(2, width * 0.003)}px ${darkPiece ? '#FFFFFF' : '#0A0A0A'}`, textShadow: `0 0 40px ${accent}8c`, opacity: 0.95, transform: `translateY(${Math.sin(local * 2.2) * 8}px)`}}>{glyph}</div>)}
           <div style={{position: 'absolute', left: 0, right: 0, bottom: height * 0.09, textAlign: 'center'}}>
-            <span style={{fontFamily: FONT, fontSize: width * 0.04, fontWeight: 800, color: '#39FF6A', background: 'rgba(0,0,0,0.72)', padding: '8px 20px', letterSpacing: '0.03em'}}>{sub}</span>
+            <span style={{fontFamily: FONT, fontSize: width * 0.04, fontWeight: 800, color: accent, background: 'rgba(0,0,0,0.72)', padding: '8px 20px', letterSpacing: '0.03em'}}>{sub}</span>
           </div>
         </div>
       </AbsoluteFill>
@@ -794,20 +849,27 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
   // continuous with smootherstep interpolation.
   const camKeys = useMemo<CamKey[]>(() => {
     const keys: CamKey[] = [
-      {t: 0, scale: 1.18, fx: 4, fy: 4, blur: 5, rot: 0},
-      {t: timeline.intro.end - 0.3, scale: 1.18, fx: 4, fy: 4, blur: 5, rot: 0},
-      {t: timeline.intro.end + 0.5, scale: 1.14, fx: 4, fy: 4, blur: 0, rot: 0},
+      {t: 0, scale: config.wideBoard ? 1.06 : 1.18, fx: 4, fy: 4, blur: 5, rot: 0},
+      {t: timeline.intro.end - 0.3, scale: config.wideBoard ? 1.06 : 1.18, fx: 4, fy: 4, blur: 5, rot: 0},
+      {t: timeline.intro.end + 0.5, scale: config.wideBoard ? 1.03 : 1.14, fx: 4, fy: 4, blur: 0, rot: 0},
     ];
     for (const m of timeline.moves) {
       const from = squareXY(m.from, orientation);
       const to = squareXY(m.to, orientation);
-      const fx = lerp(lerp(from.x, to.x, 0.72) + 0.5, 4, m.slowMo ? 0.16 : m.key ? 0.3 : 0.52);
-      const fy = lerp(lerp(from.y, to.y, 0.72) + 0.5, 4, m.slowMo ? 0.16 : m.key ? 0.3 : 0.52);
+      const pull = config.activeZoom
+        ? m.slowMo ? 0.05 : m.key ? 0.3 : m.isCapture ? 0.42 : 0.6
+        : config.wideBoard ? (m.slowMo ? 0.05 : m.key ? 0.45 : 0.78) : (m.slowMo ? 0.16 : m.key ? 0.3 : 0.52);
+      const fx = lerp(lerp(from.x, to.x, 0.72) + 0.5, 4, pull);
+      const fy = lerp(lerp(from.y, to.y, 0.72) + 0.5, 4, pull);
       keys.push({
         t: m.at + m.dur * 0.92,
-        scale: m.slowMo ? 1.64 : m.key ? 1.44 : 1.22,
-        fx,
-        fy,
+        scale: config.keepFinalBoard && m.slowMo
+          ? 1.3
+          : config.activeZoom
+            ? m.slowMo ? 1.6 : m.key ? 1.46 : m.isCapture ? 1.32 : 1.15
+            : config.wideBoard ? (m.slowMo ? 1.95 : m.key ? 1.22 : 1.03) : (m.slowMo ? 1.64 : m.key ? 1.44 : 1.22),
+        fx: config.keepFinalBoard && m.slowMo ? 5.7 : fx,
+        fy: config.keepFinalBoard && m.slowMo ? 3.6 : fy,
         blur: 0,
         rot: 0,
       });
@@ -821,8 +883,18 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
       const from = squareXY(mateMove.from, orientation);
       const dur = timeline.mateEdit.end - timeline.mateEdit.start;
       const entry = Math.min(1.4, dur * 0.22);
-      keys.push({t: timeline.mateEdit.start, scale: 1.6, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
-      keys.push({t: timeline.mateEdit.start + entry, scale: 3.3, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
+      const pre = timeline.mateEdit.preScene;
+      if (pre) {
+        // Pull back to the whole board, hold it dead still for analysis,
+        // then a smooth 1s push onto the final piece so the scene cuts
+        // in exactly on the lyric onset.
+        keys.push({t: pre.start + pre.pullback, scale: 1.03, fx: 4, fy: 4, blur: 0, rot: 0});
+        keys.push({t: pre.start + pre.pullback + pre.hold, scale: 1.03, fx: 4, fy: 4, blur: 0, rot: 0});
+        keys.push({t: timeline.mateEdit.start, scale: typeof config.mateEdit === 'object' && config.mateEdit.smoothEntry ? 1.55 : 1.95, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
+      } else {
+        keys.push({t: timeline.mateEdit.start, scale: 1.6, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
+      }
+      keys.push({t: timeline.mateEdit.start + entry, scale: typeof config.mateEdit === 'object' && config.mateEdit.smoothEntry ? 2.25 : 3.3, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
       keys.push({t: timeline.mateEdit.end - 1.0, scale: 3.25, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
       keys.push({t: timeline.mateEdit.end, scale: 3.0, fx: from.x + 0.5, fy: from.y + 0.5, blur: 0, rot: 0});
     }
@@ -833,13 +905,24 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
       keys.push({t: timeline.trapCard.end - 0.35, scale: 1.3, fx: 4, fy: 3.8, blur: 9, rot: 0.8});
     }
     if (timeline.mate) {
-      keys.push({t: timeline.mate.start + 0.4, scale: 1.26, fx: 4, fy: 3.9, blur: 0, rot: 0});
-      keys.push({t: timeline.mate.end, scale: 1.18, fx: 4, fy: 4, blur: 0, rot: 0});
+      if (config.keepFinalBoard) {
+        // Stay on the board: black king (h-file) and the rook both framed.
+        keys.push({t: timeline.mate.start + 0.4, scale: 1.22, fx: 5.5, fy: 3.7, blur: 0, rot: 0});
+        keys.push({t: timeline.mate.end, scale: 1.18, fx: 5.4, fy: 3.8, blur: 0, rot: 0});
+      } else {
+        keys.push({t: timeline.mate.start + 0.4, scale: 1.26, fx: 4, fy: 3.9, blur: 0, rot: 0});
+        keys.push({t: timeline.mate.end, scale: 1.18, fx: 4, fy: 4, blur: 0, rot: 0});
+      }
     }
-    keys.push({t: timeline.endCard.start + 0.3, scale: 1.32, fx: 4, fy: 3.8, blur: 10, rot: 0});
-    keys.push({t: timeline.duration, scale: 1.38, fx: 4, fy: 3.8, blur: 12, rot: 0});
+    if (config.keepFinalBoard) {
+      keys.push({t: timeline.endCard.start + 0.3, scale: 1.18, fx: 5.4, fy: 3.8, blur: 0, rot: 0});
+      keys.push({t: timeline.duration, scale: 1.2, fx: 5.4, fy: 3.8, blur: 0, rot: 0});
+    } else {
+      keys.push({t: timeline.endCard.start + 0.3, scale: 1.32, fx: 4, fy: 3.8, blur: 10, rot: 0});
+      keys.push({t: timeline.duration, scale: 1.38, fx: 4, fy: 3.8, blur: 12, rot: 0});
+    }
     return keys.sort((a, b) => a.t - b.t);
-  }, [timeline, orientation]);
+  }, [timeline, orientation, config.wideBoard, config.activeZoom, config.keepFinalBoard, config.mateEdit]);
 
   const cam = useMemo(() => {
     let i = 0;
@@ -1193,11 +1276,14 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
           const until =
             m.badge === '#'
               ? timeline.duration
-              : Math.min(show + (m.key ? 1.6 : 1.05), next ? next.at + next.dur * 0.45 : timeline.duration);
+              : Math.min(
+                  show + (config.bigBadges ? (m.key ? 2.1 : 1.45) : m.key ? 1.6 : 1.05),
+                  next ? next.at + next.dur * (config.bigBadges ? 0.92 : 0.45) : timeline.duration,
+                );
           if (t >= until) return null;
           const {x, y} = squareXY(m.to, orientation);
           return (
-            <Badge key={m.index} kind={m.badge} x={x} y={y} sq={sq} boardW={boardW} showAt={show} frame={frame} fps={fps} theme={theme} />
+            <Badge key={m.index} kind={m.badge} x={x} y={y} sq={sq} boardW={boardW} showAt={show} frame={frame} fps={fps} theme={theme} big={config.bigBadges} />
           );
         })}
       </div>
@@ -1251,10 +1337,10 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
               whiteSpace: 'nowrap',
             }}
           >
-            <span style={{fontSize: width * 0.048, fontWeight: 900, color: '#fff'}}>{current.displaySan}</span>
+            <span style={{fontSize: width * (config.bigBadges ? 0.058 : 0.048), fontWeight: 900, color: '#fff'}}>{current.displaySan}</span>
             <span
               style={{
-                fontSize: width * 0.037,
+                fontSize: width * (config.bigBadges ? 0.045 : 0.037),
                 fontWeight: 800,
                 marginLeft: 22,
                 color: badgeColor(current.badge, theme) === '#37D67A' ? '#37D67A' : badgeColor(current.badge, theme),
@@ -1265,6 +1351,30 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
           </div>
         </div>
       )}
+
+      {/* suspense build-up: the closer the edit, the tighter the frame */}
+      {timeline.mateEdit && typeof config.mateEdit === 'object' && config.mateEdit.suspense && (() => {
+        const sceneStart = timeline.mateEdit.start;
+        const buildStart = (timeline.mateEdit.preScene?.start ?? sceneStart) - 7;
+        if (t < buildStart || t >= sceneStart) return null;
+        const k = prog(t, buildStart, sceneStart);
+        const kk = k * k;
+        const beatPulse = Math.exp(-(((t - sceneStart - (config.heroBeatOffset ?? 0)) / (60 / (config.heroBeatBpm ?? 108))) % 1) * 3.5);
+        const line = k < 0.42 ? 'something is coming…' : k < 0.78 ? 'watch the rook…' : 'here it comes…';
+        return (
+          <AbsoluteFill style={{pointerEvents: 'none', zIndex: 55}}>
+            <AbsoluteFill style={{background: `radial-gradient(ellipse 78% 68% at 50% 50%, rgba(0,0,0,0) ${58 - kk * 30}%, rgba(0,0,0,${0.25 + kk * 0.62}) 100%)`}} />
+            <AbsoluteFill style={{boxShadow: `inset 0 0 ${90 + kk * 160}px rgba(0,0,0,${0.35 + kk * 0.5}), inset 0 0 0 ${2 + kk * 3}px ${theme.accent}${Math.round((0.12 + kk * 0.5) * 255).toString(16).padStart(2, '0')}`}} />
+            {[0, 1].map((r) => {
+              const rp = ((t - buildStart) * 0.55 + r * 0.5) % 1;
+              return <div key={r} style={{position: 'absolute', left: '50%', top: '50%', width: width * (0.3 + rp * 0.95), height: width * (0.3 + rp * 0.95), borderRadius: '50%', border: `3px solid ${theme.accent}`, opacity: (1 - rp) * kk * 0.5, transform: 'translate(-50%,-50%)'}} />;
+            })}
+            <div style={{position: 'absolute', left: 0, right: 0, bottom: height * 0.115, textAlign: 'center', opacity: Math.min(1, k * 3)}}>
+              <span style={{display: 'inline-block', fontFamily: FONT, fontSize: width * (0.04 + kk * 0.016), fontWeight: 900, letterSpacing: '0.14em', color: '#fff', background: 'rgba(0,0,0,0.66)', border: `2px solid ${theme.accent}`, borderRadius: 999, padding: '12px 34px', textShadow: `0 0 26px ${theme.accent}`, transform: `scale(${1 + beatPulse * 0.045 * kk})`}}>{line}</span>
+            </div>
+          </AbsoluteFill>
+        );
+      })()}
 
       {/* mate edit interlude: B/W hero shot of the mating piece */}
       {timeline.mateEdit &&
@@ -1283,8 +1393,20 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
               heroImage={config.heroImage}
               heroAntennaeImage={config.heroAntennaeImage}
               heroBeatBpm={config.heroBeatBpm}
+              heroBeatOffset={config.heroBeatOffset}
               minimal={typeof config.mateEdit === 'object' ? config.mateEdit.minimal : undefined}
               livingHead={typeof config.mateEdit === 'object' ? config.mateEdit.livingHead : undefined}
+              bright={typeof config.mateEdit === 'object' ? config.mateEdit.bright : undefined}
+              orbitPiece={typeof config.mateEdit === 'object' ? config.mateEdit.orbitPiece : undefined}
+              brilliantMarks={typeof config.mateEdit === 'object' ? config.mateEdit.brilliantMarks : undefined}
+              sharpEntry={typeof config.mateEdit === 'object' ? config.mateEdit.sharpEntry : undefined}
+              smoothEntry={typeof config.mateEdit === 'object' ? config.mateEdit.smoothEntry : undefined}
+              subtitles={typeof config.mateEdit === 'object' ? config.mateEdit.subtitles : undefined}
+              accent={theme.accent}
+              heroAspect={config.heroAspect}
+              heroBlink={config.heroBlink}
+              heroSceneWidth={config.heroSceneWidth}
+              heroSceneShift={config.heroSceneShift}
             />
           );
         })()}
@@ -1300,7 +1422,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
             }}
           >
             {config.heroImage && typeof config.mateEdit === 'object' && config.mateEdit.livingHead ? (
-              <div style={{position: 'relative', width: width * 0.3, aspectRatio: '640 / 995', margin: '0 auto 10px'}}>
+              <div style={{position: 'relative', width: width * (config.heroIntroWidth ?? 0.3), aspectRatio: config.heroAspect ?? '640 / 995', margin: '0 auto 10px'}}>
                 <img src={config.heroImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', filter: `drop-shadow(0 0 44px ${theme.accent}88)`, WebkitMaskImage: 'linear-gradient(to bottom, black 87%, transparent 99%)', maskImage: 'linear-gradient(to bottom, black 87%, transparent 99%)'}} />
                 {config.heroAntennaeImage && <img src={config.heroAntennaeImage} style={{position: 'absolute', inset: 0, width: '100%', height: '100%'}} />}
               </div>
@@ -1321,7 +1443,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
               <div style={{fontFamily: PIECE_FONT, fontSize: width * 0.14, lineHeight: 0.9, color: '#37D67A', textShadow: '0 0 44px rgba(55,214,122,0.65)'}}>♟</div>
             )}
             <div style={{fontSize: width * 0.096, fontWeight: 900, color: '#fff', lineHeight: 1.02, textShadow: '0 8px 40px rgba(0,0,0,0.8)'}}>
-              {config.title}
+              {config.introTitle ?? config.title}
             </div>
             {config.hook && (
               <div style={{marginTop: 26, fontSize: width * 0.043, fontWeight: 900, letterSpacing: '0.06em', color: theme.accent, textShadow: `0 0 30px ${theme.accent}88`}}>
@@ -1357,7 +1479,7 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
             position: 'absolute',
             left: 0,
             right: 0,
-            bottom: height * 0.11,
+            bottom: height * (config.keepFinalBoard ? 0.83 : 0.15),
             textAlign: 'center',
             opacity: clamp01(mateIn * 1.7) * (1 - mateOut),
             transform: `scale(${0.7 + mateIn * 0.3}) rotate(${(1 - mateIn) * -3}deg)`,
@@ -1365,24 +1487,32 @@ export const ChessEdit: React.FC<{config: GameConfig}> = ({config}) => {
         >
           <span
             style={{
-              fontSize: width * 0.118,
+              fontSize: width * ((config.resultBanner ?? 'CHECKMATE').length > 4 ? 0.118 : 0.17),
               fontWeight: 900,
               color: '#fff',
               textShadow: '0 0 50px #37D67A, 0 10px 36px rgba(0,0,0,0.85)',
               WebkitTextStroke: '3px rgba(10,60,34,0.9)',
             }}
           >
-            CHECKMATE
+            {config.resultBanner ?? 'CHECKMATE'}
           </span>
         </div>
       )}
 
       {/* end card */}
       {endIn > 0.01 && (
-        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', opacity: clamp01(endIn * 1.6)}}>
+        <AbsoluteFill
+          style={{
+            alignItems: 'center',
+            justifyContent: config.keepFinalBoard ? 'flex-end' : 'center',
+            opacity: clamp01(endIn * 1.6),
+            background: config.keepFinalBoard ? 'linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.35) 22%, rgba(0,0,0,0) 42%)' : undefined,
+            paddingBottom: config.keepFinalBoard ? height * 0.045 : undefined,
+          }}
+        >
           <div style={{textAlign: 'center', padding: '0 70px', transform: `translateY(${(1 - endIn) * 56}px) scale(${0.94 + endIn * 0.06})`}}>
-            <div style={{fontFamily: PIECE_FONT, fontSize: width * 0.157, lineHeight: 0.9, color: theme.gold, textShadow: `0 0 54px ${theme.gold}8c`}}>♞</div>
-            <div style={{fontSize: width * 0.089, fontWeight: 900, color: '#fff', lineHeight: 1.04, textShadow: '0 8px 40px rgba(0,0,0,0.85)'}}>
+            {!config.keepFinalBoard && <div style={{fontFamily: PIECE_FONT, fontSize: width * 0.157, lineHeight: 0.9, color: theme.gold, textShadow: `0 0 54px ${theme.gold}8c`}}>♞</div>}
+            <div style={{fontSize: width * (config.keepFinalBoard ? 0.062 : 0.089), fontWeight: 900, color: '#fff', lineHeight: 1.04, textShadow: '0 8px 40px rgba(0,0,0,0.85)'}}>
               {config.endCard?.title ?? (game.isCheckmate ? 'CHECKMATE' : config.title)}
             </div>
             <div style={{marginTop: 30, fontSize: width * 0.043, fontWeight: 800, color: theme.accent, lineHeight: 1.35, whiteSpace: 'pre-line'}}>{endLine}</div>

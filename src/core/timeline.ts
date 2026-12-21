@@ -9,7 +9,13 @@ export type Timeline = {
   moves: TimedMove[];
   trapCard?: {start: number; end: number; atMove: number};
   /** B/W interlude on the mating piece, right before the mating move. */
-  mateEdit?: {start: number; end: number; atMove: number};
+  mateEdit?: {
+    start: number;
+    end: number;
+    atMove: number;
+    /** Pullback/hold/push lead-in ending exactly at `start`. */
+    preScene?: {start: number; pullback: number; hold: number; push: number};
+  };
   mate?: {start: number; end: number};
   endCard: {start: number; end: number};
   duration: number;
@@ -30,6 +36,14 @@ export const buildTimeline = (config: GameConfig, game: ResolvedGame): Timeline 
   const mateEditDur = config.mateEdit
     ? Math.min(9, Math.max(2, (typeof config.mateEdit === 'object' ? config.mateEdit.duration : undefined) ?? 6.5))
     : 0;
+  // Explicit atMove lets the interlude precede a resignation finish too;
+  // without it the scene still only fires on a real checkmate.
+  const mateEditAt =
+    typeof config.mateEdit === 'object' && config.mateEdit.atMove !== undefined
+      ? config.mateEdit.atMove
+      : game.isCheckmate
+        ? game.moves.length - 1
+        : -1;
   let cursor = timing.intro;
   let trapCard: Timeline['trapCard'];
   let mateEdit: Timeline['mateEdit'];
@@ -38,9 +52,16 @@ export const buildTimeline = (config: GameConfig, game: ResolvedGame): Timeline 
       trapCard = {start: cursor, end: cursor + timing.trapCard, atMove: trapAt};
       cursor += timing.trapCard;
     }
-    if (mateEditDur > 0 && game.isCheckmate && move.index === game.moves.length - 1 && move.index > 0) {
-      mateEdit = {start: cursor, end: cursor + mateEditDur, atMove: move.index};
-      cursor += mateEditDur;
+    if (mateEditDur > 0 && move.index === mateEditAt && move.index > 0) {
+      const pre = typeof config.mateEdit === 'object' ? config.mateEdit.preScene : undefined;
+      const preDur = pre ? pre.pullback + pre.hold + pre.push : 0;
+      mateEdit = {
+        start: cursor + preDur,
+        end: cursor + preDur + mateEditDur,
+        atMove: move.index,
+        preScene: pre ? {start: cursor, ...pre} : undefined,
+      };
+      cursor += preDur + mateEditDur;
     }
     const slowMo = Boolean(move.spec.slowMo);
     const slow = slowMo || move.key || (trapAt !== undefined && move.index >= trapAt);
@@ -57,7 +78,7 @@ export const buildTimeline = (config: GameConfig, game: ResolvedGame): Timeline 
     cursor += timing.trapCard;
   }
   let mate: Timeline['mate'];
-  if (game.isCheckmate) {
+  if (game.isCheckmate || config.resultBanner) {
     mate = {start: cursor + 0.15, end: cursor + 0.15 + timing.mateHold};
     cursor = mate.end;
   }
